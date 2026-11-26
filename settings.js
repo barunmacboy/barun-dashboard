@@ -199,6 +199,8 @@
     return d;
   }
 
+  window.barunSettingRow = row;   // 다른 화면(문자 — dashboard/sms.js)이 같은 설정 칸을 그대로 쓰게
+
   const hit = (it) => (!onlyChanged || it.changed) && (!q || [it.label, it.help, it.effect, it.key, it.group, it.job && it.job.job_name, it.job && it.job.desc].join(' ').toLowerCase().includes(q));
 
   function jobSummary(xs) {

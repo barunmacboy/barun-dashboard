@@ -888,7 +888,7 @@
     box.append(E('span', 'fx-name', `${r.tab} ${r.row}행 · ${cname(c)}`));
     if (canEdit(c, r)) {
       const opts = dropOpts(r, c); let el;
-      if (opts) { el = E('select'); for (const o of ['', ...opts, ...(v && !opts.includes(v) ? [v] : [])]) { const x = E('option', null, o || '빈칸'); x.value = o; if (o === v) x.selected = true; el.append(x); } el.onchange = () => { stage(r, c, el.value.trim()); render(); bar(); }; }
+      if (opts) { el = choice(r, c, v); el.onchange = () => { stage(r, c, el.value.trim()); render(); bar(); }; }
       else {
         el = E('input'); el.value = v;
         el.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); stage(r, c, el.value.trim()); render(); bar(); } else if (e.key === 'Escape') { el.value = v; el.blur(); } };
@@ -1015,8 +1015,17 @@
 
   // 고친 칸 = 곧바로 저장(2026-10-24 사장님 "저장을 눌러야 저장돼? 그냥 입력하고 나가면 저장 안 되고?" — 시트처럼 넣으면 저장).
   //   잠깐(0.4초) 모아 한 번에 보내고, 보내는 사이 고친 칸은 다음 번에. 막대의 [시트에 저장]은 없앰 — 위 '저장됨'에서 [되돌리기](⌘Z)
+  // 숫자 칸 화면 검사(서버 orderedit._bad_value와 같은 모양) — 공홈가에 주문번호를 넣으면 보내지 않고 그 자리에서 안내
+  function badNum(c, val) {
+    const col = sheetCol(c), kind = { 공홈가: '금액', 보낼수량: '수량', 주문수량: '수량' }[col], s = String(val).replace(/,|약/g, '').trim();
+    if (!kind || !s) return '';
+    if (kind === '수량') return /^\d+$/.test(s) ? '' : `${col}에는 개수(숫자)만 적어 주세요`;
+    if (!/^(\d+(\.\d*)?|\.\d+)$/.test(s)) return `${col}에는 금액(숫자)만 적어 주세요 — 공홈 주문번호는 공홈주문번호 칸에`;
+    return /^0\d/.test(s) ? `${col}이 0으로 시작해요 — 주문번호가 아닌지 확인하고 금액만 적어 주세요` : '';
+  }
   function stage(r, c, val, op) {
-    const k = `${rid(r)}:${c}`, f = flying[k], old = f ? f.new : (r[c] == null ? '' : String(r[c]));   // 보내는 중인 칸은 보낸 값이 지금 값
+    const bad = badNum(c, val); if (bad) { toast(bad, true, 5000); return false; }
+    const k =`${rid(r)}:${c}`, f = flying[k], old = f ? f.new : (r[c] == null ? '' : String(r[c]));   // 보내는 중인 칸은 보낸 값이 지금 값
     const q = !f && queued[k];   // 서버 대기열에 든 칸: 대기 값 그대로면 할 일 없음, 시트 값으로 되돌리면 그 값을 보내 서버 대기를 지움
     if (q && val === String(q.new ?? '')) { delete pending[k]; queueSave(); return; }
     if (q && val === old) { pending[k] = { tab: r.tab, row: r.row, key: r.key, col: sheetCol(c), old, new: val, ident: ident(r), op: op || '칸', c }; queueSave(); return; }
@@ -1154,7 +1163,7 @@
         if (!c) { skip.push(`${r.tab} ${r.row}행 ${j + 1}번째 값: 오른쪽에 칸이 없어요`); return; }
         if (!canEdit(c, r)) { if (v.trim() !== cellVal(r, c)) skip.push(`${r.tab} ${r.row}행 ${cname(c)}: 자동으로 채우는 칸`); return; }
         const opts = dropOpts(r, c);
-        if (opts && v.trim() && !opts.includes(v.trim())) skip.push(`${r.tab} ${r.row}행 ${cname(c)}: 목록에 없는 값 '${v.trim()}'`);
+        if (opts && v.trim() && !opts.includes(v.trim()) && !FREE_COLS.includes(c)) skip.push(`${r.tab} ${r.row}행 ${cname(c)}: 목록에 없는 값 '${v.trim()}'`);
         if (v.trim() !== cellVal(r, c)) plan.push({ r, c, v: v.trim() });
       });
     });
@@ -1189,13 +1198,39 @@
     dlg.showModal();
   }
   const dropOpts = (r, c) => { const d = ((last.dropdowns || {})[r.tab] || {})[c]; return d || (c === 'ship_mode' ? last.edit.methods : null); };
+  // 선택 목록 칸의 고르는 칸(표·칸 내용 줄·줄 자세히 공통). 목록 밖 지금 값도 그대로 고를 수 있게(시트도 경고만).
+  // 구매처는 '빈칸' 대신 맨 위 '직접입력' — 고르면 그 자리가 글 칸이 돼 목록에 없는 구매처도 적음, 비워 두면 빈칸(2026-11-18 사장님 일본 구매처).
+  // 적은 글은 고르는 칸의 값으로 옮겨 두고 그 칸의 Enter·blur·change를 그대로 불러 — 부르는 쪽은 select 하나만 다룸
+  const FREE = '\u0001직접입력', FREE_COLS = ['shop'];
+  function choice(r, c, now) {
+    const opts = dropOpts(r, c), free = FREE_COLS.includes(c), s = E('select');
+    for (const o of [...(free ? (now ? [] : ['']) : ['']), ...(free ? [FREE] : []), ...opts, ...(now && !opts.includes(now) ? [now] : [])]) {
+      const x = E('option', null, o === FREE ? '직접입력' : o || '빈칸'); x.value = o; if (o === now) x.selected = true;
+      if (free && o === '') { x.textContent = ''; x.hidden = x.disabled = true; }   // 지금 빈칸이면 아무것도 안 고른 모양(목록엔 안 보임)
+      s.append(x);
+    }
+    if (free) s.addEventListener('change', (e) => {      // 부르는 쪽 onchange보다 먼저 — '직접입력'을 값으로 저장하지 않게 막음
+      if (s.value !== FREE) return; e.stopImmediatePropagation();
+      const i = E('input'), own = E('option'), blur = s.onblur, key = s.onkeydown;
+      i.value = now; i.placeholder = cname(c) + ' 적기'; i.autocomplete = 'off'; i.className = s.className; i.setAttribute('aria-label', s.getAttribute('aria-label') || cname(c));
+      const sync = () => { own.value = own.textContent = i.value; own.selected = true; };
+      s.append(own); sync(); s.onblur = null;
+      i.oninput = sync;
+      i.onkeydown = (ev) => { sync(); if (key && ['Enter', 'Escape', 'Tab'].includes(ev.key)) key.call(s, ev); else if (ev.key === 'Enter') { ev.preventDefault(); s.dispatchEvent(new Event('change')); } };
+      i.onblur = () => { sync(); if (blur) blur.call(s); else s.dispatchEvent(new Event('change')); };
+      i.onclick = s.onclick;
+      if (editing && editing.el === s) editing.el = i;     // 저장 버튼 등으로 넘어갈 때 적던 글도 저장되게(flushNow)
+      s.replaceWith(i); i.focus(); i.select();
+    });
+    return s;
+  }
 
   function cellEdit(td, r, c, init, click) {
     if (td.querySelector('input,select')) return;
     const k = `${rid(r)}:${c}`, now = pending[k] ? pending[k].new : (r[c] == null ? '' : String(r[c]));
     let el;
-    const opts = dropOpts(r, c);          // 선택 목록 칸(시트 드롭다운 — grid_meta). 목록 밖 지금 값도 그대로 고를 수 있게(시트도 경고만)
-    if (opts) { el = E('select'); for (const o of ['', ...opts, ...(now && !opts.includes(now) ? [now] : [])]) { const x = E('option', null, o || '빈칸'); x.value = o; if (o === now) x.selected = true; el.append(x); } }
+    const opts = dropOpts(r, c);          // 선택 목록 칸(시트 드롭다운 — grid_meta)
+    if (opts) el = choice(r, c, now);
     else {
       el = E('input'); el.value = now; if (NUMC.includes(c)) el.inputMode = 'decimal';   // 휴대폰 표 보기: 숫자 칸은 숫자 자판
       el.onpaste = (e) => {     // 엑셀·시트에서 복사한 여러 칸(탭·줄바꿈) → 이 칸부터 미리보기
@@ -2124,7 +2159,7 @@ details.sk-more > .sk-grid2 { padding: 4px 0 8px; }
       const ins = [];
       for (const c of nxt[1].filter((k) => canEdit(k, r))) {
         const raw = r[c] == null ? '' : String(r[c]), opts = dropOpts(r, c);
-        const el = opts ? select(['', ...opts, ...(raw && !opts.includes(raw) ? [raw] : [])], raw) : inp(PH[c] || '', raw);
+        const el = opts ? choice(r, c, raw) : inp(PH[c] || '', raw);
         if (!opts) { el.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); save.click(); } }; if (c === 'shop_price') el.inputMode = 'decimal'; el.autocomplete = 'off'; }
         ins.push([c, el, raw]);
       }
@@ -2152,12 +2187,12 @@ details.sk-more > .sk-grid2 { padding: 4px 0 8px; }
         val.classList.add('ov-edv'); val.title = '눌러서 고치기 · 다른 곳을 누르면 저장돼요'; val.tabIndex = 0; val.setAttribute('role', 'button');
         const go = () => {
           const opts = dropOpts(r, c); let el;
-          if (opts) { el = select(['', ...opts, ...(raw && !opts.includes(raw) ? [raw] : [])], raw); } else { el = inp(PH[c] || '', raw); el.autocomplete = 'off'; if (NUMC.includes(c)) el.inputMode = 'decimal'; }
+          if (opts) { el = choice(r, c, raw); } else { el = inp(PH[c] || '', raw); el.autocomplete = 'off'; if (NUMC.includes(c)) el.inputMode = 'decimal'; }
           el.className = 'ov-in';
           let done = false;
           const finish = (save) => {
             if (done) return; done = true; editing = null;
-            if (save && el.value.trim() !== raw) { stage(r, c, el.value.trim()); toast(`${cname(c)} 저장 중…`); }
+            if (save && el.value.trim() !== raw) { if (stage(r, c, el.value.trim()) !== false) toast(`${cname(c)} 저장 중…`); }
             detail(true);
           };
           el.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); finish(true); } else if (e.key === 'Escape') { e.stopPropagation(); finish(false); } };

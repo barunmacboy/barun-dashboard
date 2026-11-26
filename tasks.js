@@ -73,7 +73,7 @@
     const meta = E('div', 'tk-meta');
     const [lab, cls] = ST[t.state] || [t.state, ''];
     if (t.state !== sameState) meta.append(E('span', 'badge ' + cls, lab));   // 2026-11-06: 열린 일이 모두 같은 상태면 줄마다 같은 꼬리표를 반복하지 않음(머리의 숫자로)
-    meta.append(E('span', null, [`요청 ${t.by || '사장님'}`, noE(t.kind || '디스코드'), t.stage ? `${t.stage} 단계` : ''].filter(Boolean).join(' · ')));
+    meta.append(E('span', null, [`요청 ${t.by || '사장님'}`, noE(t.kind || '디스코드'), {codex: 'Codex', claude: 'Claude'}[t.runner], t.stage ? `${t.stage} 단계` : ''].filter(Boolean).join(' · ')));
     const fresh = t.secs != null && t.secs < 60;   // 1분 안이면 '방금'
     const min = t.state === 'run' ? (fresh ? '방금 시작' : `${dur(t.secs)}째`) : ['wait', 'queued'].includes(t.state) ? (fresh ? '방금부터 대기' : `${dur(t.secs)}째 대기`) : hm(t.last);
     if (min) meta.append(E('span', 'tk-min' + (t.state === 'run' ? ' run' : ''), min));
