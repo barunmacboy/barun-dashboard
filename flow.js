@@ -206,14 +206,12 @@
       .fl-ag .d { color: var(--sub); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; margin-top: 2px; }
       .fl-ag .d.fail { color: var(--red-ink); } .fl-ag .x { color: var(--muted); font-size: 12px; }
       .fl-hc { all: unset; box-sizing: border-box; display: block; width: 100%; background: var(--card); border-radius: var(--r-sm); padding: 8px 12px; font-size: 12.5px; cursor: pointer;
-        box-shadow: inset 3px 0 0 var(--blue); line-height: 1.45; transition: background-color .18s var(--ease); }
+        line-height: 1.45; transition: background-color .18s var(--ease); }
       .fl-hc:hover { background: var(--hover); } .fl-hc:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
       .fl-hc .m { font-size: 12px; color: var(--muted); margin-top: 2px; } .fl-hc .m b { color: var(--blue-ink); font-weight: 600; } .fl-hc .m .ap { color: var(--orange-ink); }
       .fl-ob { all: unset; box-sizing: border-box; display: grid; gap: 2px; width: 100%; background: var(--card); border-radius: var(--r-sm); padding: 8px 12px; cursor: pointer;
         font-size: 12.5px; line-height: 1.45; position: relative; box-shadow: inset 0 0 0 1px transparent; transition: background-color .18s var(--ease), box-shadow .18s var(--ease); }
       .fl-ob:hover { background: var(--hover); box-shadow: inset 0 0 0 1px var(--line); } .fl-ob:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
-      .fl-ob::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 2px; background: transparent; }
-      .fl-ob.late::before { background: var(--st-crit); } .fl-ob.today::before { background: var(--st-serious); } .fl-ob.stuck::before { background: var(--st-warn); }
       .fl-ob.moved { animation: fl-flash 2s var(--ease-out); }
       .fl-ob .r1 { display: flex; align-items: center; gap: 8px; min-width: 0; }
       .fl-ob .who { font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
@@ -709,9 +707,8 @@
     return b;
   }
   function obj(o) {
-    const lateCls = o.due_k === 'late' ? 'late' : o.due_k === 'today' ? 'today' : o.stuck ? 'stuck' : '';
     const moved = prevStage[o.id] && prevStage[o.id] !== o.stage;
-    const b = E('button', 'fl-ob ' + lateCls + (moved ? ' moved' : '')); b.type = 'button'; b.dataset.id = o.id;
+    const b = E('button', 'fl-ob' + (moved ? ' moved' : '')); b.type = 'button'; b.dataset.id = o.id;
     const r1 = E('div', 'r1');
     if (o.plat) r1.append(E('span', 'pl ' + (o.plat === '쿠팡' ? 'c' : 'n'), o.plat));
     if (o.acct && window.acctTag) r1.append(window.acctTag(o.acct, o.acct_label));   // 다른 쿠팡 판매 계정 주문
@@ -733,6 +730,7 @@
       if (o.days == null && ['listing', 'selling'].includes(o.stage)) bits.push('들어온 날 모름');
     }
     else bits.push(stay(o.days));
+    if (o.stuck) bits.unshift('지연');
     r3.append(E('span', 'sub', bits.filter(Boolean).join(' · ')));
     for (const t of o.tags || []) r3.append(E('span', 'fl-tag' + (t === '문제' ? ' l' : t === '답 옴' ? ' h' : ''), t));
     if (o.nx) { const n = E('span', 'nx', o.nx); n.title = '다음 할 일 · 누르면 자세히'; r3.append(n); }

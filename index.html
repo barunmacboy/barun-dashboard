@@ -236,15 +236,13 @@ details[open] > summary::before { transform: rotate(90deg); }
 }
 /* 내 차례 — 줄마다 버튼까지(여기서 바로 승인·고르기·처리) */
 .mine { list-style: none; margin: 0; padding: 0; }
-.mine > li { display: grid; grid-template-columns: 4px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 11px 0; border-top: 1px solid var(--line); }
+.mine > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 11px 0; border-top: 1px solid var(--line); }
 .mine > li:first-child { border-top: 0; padding-top: 2px; }
-.mine .sv { align-self: stretch; border-radius: 2px; background: var(--axis); }
-.mine .sv.bad { background: var(--st-crit); } .mine .sv.warn { background: var(--st-warn); } .mine .sv.run { background: var(--st-run); }
 .mine .mt { all: unset; cursor: pointer; font-weight: 600; font-size: 14.5px; line-height: 1.45; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .mine .mt:hover { color: var(--blue-ink); } .mine .mt:focus-visible { outline: 2px solid var(--blue); border-radius: 4px; }
 .mine .mm { color: var(--muted); font-size: 12.5px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mine .ma { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; max-width: 240px; }
-@media (max-width: 640px) { .mine > li { grid-template-columns: 4px minmax(0, 1fr); } .mine .ma { grid-column: 2; justify-content: flex-start; max-width: none; } }
+@media (max-width: 640px) { .mine > li { grid-template-columns: minmax(0, 1fr); } .mine .ma { justify-content: flex-start; max-width: none; } }
 /* 맡긴 일(요약) */
 .tl { list-style: none; margin: 0; padding: 0; }
 .tl > li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); min-width: 0; }
@@ -734,7 +732,7 @@ table.dt.sheet th .th-sort { min-height: 24px; padding: 2px 0; } table.dt.sheet 
 table.dt.sheet td.pick input[type=checkbox] { width: 14px; height: 14px; margin: 0; vertical-align: middle; }
 table.dt.sheet td.pick, table.dt.sheet th.pick { padding-top: 0; padding-bottom: 0; }
 table.dt.sheet td:focus, table.dt.sheet td:focus-visible { outline: none; border-radius: 0; }   /* 전체 :focus-visible(3px 둥근 테)이 칸에 겹치지 않게 */
-table.dt.sheet td.cur, table.dt.sheet tr.prob td.cur:nth-child(2) { box-shadow: inset 0 0 0 2px var(--blue); }   /* 고른 칸 = 칸 안쪽 2px 한 겹, 사방 회색 선은 그대로(2026-10-24 "파란 선이 몇 겹") */
+table.dt.sheet td.cur { box-shadow: inset 0 0 0 2px var(--blue); }   /* 고른 칸 = 칸 안쪽 2px 한 겹, 사방 회색 선은 그대로(2026-10-24 "파란 선이 몇 겹") */
 table.dt.sheet td.insel { background: var(--blue-bg); }
 table.dt.sheet td.num { text-align: right; font-variant-numeric: tabular-nums; }
 table.dt.sheet td.neg { color: var(--red-ink, #c62828); }
@@ -759,7 +757,6 @@ table.dt.sheet td.ed:hover { background: var(--blue-bg); }
 table.dt.sheet td.dirty { background: var(--orange-bg); color: var(--orange-ink); font-weight: 600; }
 table.dt.sheet td.queued { background: var(--orange-bg); color: var(--orange-ink); outline: 1px dashed var(--orange-ink); outline-offset: -3px; }
 table.dt.sheet tr.stock { background: var(--fill2); }
-table.dt.sheet tr.prob td:nth-child(2) { box-shadow: inset 3px 0 0 var(--red); }
 table.dt.sheet tr.prob { background: var(--red-bg); }
 table.dt.sheet tbody tr { background: var(--card); }
 table.dt.sheet tbody tr.on { background: var(--blue-bg); }
@@ -852,9 +849,9 @@ table.dt.sheet td.due-late { color: var(--red-ink); font-weight: 700; } table.dt
 .oc { position: relative; background: var(--card); border-radius: 14px; padding: 12px 14px; box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; min-width: 0;
   display: grid; gap: 4px; align-content: start; -webkit-tap-highlight-color: transparent; }
 .oc:hover { background: var(--hover); } .oc:focus-visible { outline: 3px solid var(--blue); outline-offset: -1px; }
-.oc.on { box-shadow: inset 0 0 0 2px var(--blue); background: var(--blue-bg); }
-.oc.prob { box-shadow: inset 4px 0 0 var(--red), inset 0 0 0 1px var(--line); } .oc.prob.on { box-shadow: inset 4px 0 0 var(--red), inset 0 0 0 2px var(--blue); }
 .oc.stock { background: var(--fill2); } .oc.stop .oc-who { color: var(--sub); }
+.oc.on { background: var(--blue-bg); }
+.oc.on .oc-who { color: var(--blue-ink); }
 .oc-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .oc-who { flex: 1; min-width: 0; font-size: 16px; font-weight: 750; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .oc-top .badge { flex: none; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
@@ -921,7 +918,6 @@ table.dt tr:hover .row-del, .row-del:focus-visible { opacity: 1; } .row-del:hove
   .dt-cards { gap: 0; border-radius: 14px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--line); }
   .oc { border-radius: 0; box-shadow: none; border-top: 1px solid var(--line); padding: 12px; }
   .oc:first-child { border-top: 0; }
-  .oc.prob { box-shadow: inset 4px 0 0 var(--red); } .oc.on, .oc.prob.on { box-shadow: inset 4px 0 0 var(--blue); }
   .dt-more { flex-wrap: wrap; }
   html.dt-open:has(#p-data:not([hidden])) body { overflow: hidden; }
 }
@@ -987,8 +983,6 @@ table.dt tr:hover .row-del, .row-del:focus-visible { opacity: 1; } .row-del:hove
   /* 할 일·맡긴 일 줄 — 마우스가 있는 줄 */
   @media (hover: hover) { .mine > li, .tl > li { transition: background-color .15s var(--ease); border-radius: 10px; }
     .mine > li:hover, .tl > li:hover { background: color-mix(in srgb, var(--hover) 80%, transparent); } }
-  /* 메뉴 — 지금 화면 표시가 부드럽게 */
-  .nav-i[aria-current="page"] { box-shadow: inset 3px 0 0 var(--blue); }
   /* 표 줄 — 마우스가 있는 줄 */
   @media (hover: hover) { table tbody tr:hover > td { background: color-mix(in srgb, var(--hover) 70%, transparent); } }
 }
@@ -1099,7 +1093,7 @@ select { -webkit-appearance: none; appearance: none; cursor: pointer; min-height
 #p-home .card-h h2 { font-size:17px; letter-spacing:-.03em; }
 #p-home .card-h { margin-bottom:10px; }
 #p-home .mine > li:not(.empty) { padding:14px 0; align-items:center; gap:12px; }
-.mine .sv { align-self:center; width:4px; height:32px; background:var(--line); }
+.mine .mm strong { color:var(--red-ink); font-weight:650; }
 .mine .mt { line-height:1.45; font-size:15.5px; font-weight:650; margin:3px 0; }
 .mine .mm { margin:0; font-size:12px; font-weight:500; }
 .mine .reason, .reply-snippet { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; color:var(--sub); font-size:13px; line-height:1.5; overflow-wrap:anywhere; }
@@ -1339,9 +1333,9 @@ select { -webkit-appearance: none; appearance: none; cursor: pointer; min-height
   </form>
 </dialog>
 
-<script src="config.js?v=d4ff1f8347"></script>
-<script src="transport.js?v=d4ff1f8347"></script>
-<script src="navigation.js?v=d4ff1f8347"></script>
+<script src="config.js?v=79d739cf52"></script>
+<script src="transport.js?v=79d739cf52"></script>
+<script src="navigation.js?v=79d739cf52"></script>
 <script>
 // 같은 화면을 두 곳에서 쓴다: 맥미니(tailnet)에서는 같은 주소, GitHub Pages에서는 config.js의 BARUN_API(맥미니 Funnel)로 + 사람별 토큰.
 const API = (window.BARUN_API || '').replace(/\/$/, '');
@@ -2002,10 +1996,13 @@ function renderIssues(s) {
   if (!issues.length && !missing) pv.append(el('li', 'empty', '확인할 카드가 없어요.'));
   preview.slice(0, 6).forEach((i) => {
     const li = el('li'); const [sl, sc] = SV[i.severity] || ['', ''];
-    li.append(el('span', 'sv ' + (oneTap(i) && sc !== 'bad' ? 'run' : sc)));
     const body = el('div'); const t = el('button', 'mt', clean(i.title).replace(/\s*[—–-]\s*$/, '')); t.type = 'button'; t.dataset.goto = 'todo'; t.dataset.focus = 'todo-' + i.key;
     const cue = i.follow?.summary || i.presentation?.facts?.[0] || i.todo || i.body;
-    body.append(el('div', 'mm', [sl, dom[i.domain] || koLabel(i.domain), issueTime(i) ? relDay(issueTime(i), s.now) : ''].filter(Boolean).join(' · ')), t);
+    const meta = el('div', 'mm');
+    const context = [dom[i.domain] || koLabel(i.domain), issueTime(i) ? relDay(issueTime(i), s.now) : ''].filter(Boolean).join(' · ');
+    if (sl) meta.append(sc === 'bad' ? el('strong', null, sl) : sl);
+    if (context) meta.append((sl ? ' · ' : '') + context);
+    body.append(meta, t);
     if (cue && cue !== i.title) body.append(el('div', 'reason', (i.follow?.summary ? '최근 답 · ' : '') + clean(cue).replace(/\*\*/g, '')));
     const a = el('div', 'ma');
     const B = (lab, ac, cls, idx) => { const b = el('button', 'btn xs ' + cls, lab); b.type = 'button'; b.dataset.act = ac; b.dataset.key = i.key; if (idx != null) b.dataset.idx = idx; a.append(b); };
@@ -2511,27 +2508,27 @@ window.addEventListener('hashchange', route); route();
 // 주소의 #화면 이름이 같은 id를 가진 요소(#health = 위 막대 상태 단추)를 브라우저가 열 때 골라 초점을 줘 파란 테두리가 남던 것(2026-11-13) — 화면 이름은 요소 고르기가 아님
 window.addEventListener('load', () => { const a = document.activeElement, h = location.hash.slice(1).split('?')[0]; if (a && h && a.id === h) a.blur(); });
 </script>
-<script src="office.js?v=d4ff1f8347"></script>
-<script src="activity.js?v=d4ff1f8347"></script>
-<script src="data.js?v=d4ff1f8347"></script>
-<script src="sourcing.js?v=d4ff1f8347"></script>
-<script src="automation.js?v=d4ff1f8347"></script>
-<script src="paths.js?v=d4ff1f8347"></script>
-<script src="flow.js?v=d4ff1f8347"></script>
-<script src="catalog.js?v=d4ff1f8347"></script>
-<script src="asks.js?v=d4ff1f8347"></script>
-<script src="vat.js?v=d4ff1f8347"></script>
-<script src="payedit.js?v=d4ff1f8347"></script>
-<script src="pay.js?v=d4ff1f8347"></script>
-<script src="settings.js?v=d4ff1f8347"></script>
-<script src="switches.js?v=d4ff1f8347"></script>
-<script src="sms.js?v=d4ff1f8347"></script>
-<script src="agents.js?v=d4ff1f8347"></script>
-<script src="tasks.js?v=d4ff1f8347"></script>
-<script src="reports.js?v=d4ff1f8347"></script>
-<script src="health.js?v=d4ff1f8347"></script>
-<script src="updates.js?v=d4ff1f8347"></script>
-<script src="whatsnew.js?v=d4ff1f8347"></script>
-<script src="motion.js?v=d4ff1f8347"></script>
+<script src="office.js?v=79d739cf52"></script>
+<script src="activity.js?v=79d739cf52"></script>
+<script src="data.js?v=79d739cf52"></script>
+<script src="sourcing.js?v=79d739cf52"></script>
+<script src="automation.js?v=79d739cf52"></script>
+<script src="paths.js?v=79d739cf52"></script>
+<script src="flow.js?v=79d739cf52"></script>
+<script src="catalog.js?v=79d739cf52"></script>
+<script src="asks.js?v=79d739cf52"></script>
+<script src="vat.js?v=79d739cf52"></script>
+<script src="payedit.js?v=79d739cf52"></script>
+<script src="pay.js?v=79d739cf52"></script>
+<script src="settings.js?v=79d739cf52"></script>
+<script src="switches.js?v=79d739cf52"></script>
+<script src="sms.js?v=79d739cf52"></script>
+<script src="agents.js?v=79d739cf52"></script>
+<script src="tasks.js?v=79d739cf52"></script>
+<script src="reports.js?v=79d739cf52"></script>
+<script src="health.js?v=79d739cf52"></script>
+<script src="updates.js?v=79d739cf52"></script>
+<script src="whatsnew.js?v=79d739cf52"></script>
+<script src="motion.js?v=79d739cf52"></script>
 </body>
 </html>
