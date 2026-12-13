@@ -231,7 +231,7 @@ details[open] > summary::before { transform: rotate(90deg); }
 @media (max-width: 1100px) {
   .home-cols { grid-template-columns: minmax(0, 1fr); }
   .home-cols > .stack { display: contents; }
-  /* 2026-11-06 UX 검토: 운영 건강 카드(order 없음 = 0)가 휴대폰에서 내 차례보다 먼저 나오던 것 */
+  /* 2026-11-06 UX 검토: 시스템 상태 카드(order 없음 = 0)가 휴대폰에서 내 차례보다 먼저 나오던 것 */
   #mine-sec { order: 1; } #htask-sec { order: 2; } #health-preview { order: 3; } #office-sec { order: 4; } #sys-sec { order: 5; }
 }
 /* 내 차례 — 줄마다 버튼까지(여기서 바로 승인·고르기·처리) */
@@ -371,6 +371,13 @@ dialog#ask-dlg::backdrop { background: rgba(0, 0, 0, .4); }
 .todo:not(.open) .card-facts li:nth-child(n+3), .todo:not(.open) .effects, .todo.open .facts-more { display: none; }
 .todo .facts-more { margin: -4px 0 4px 20px; font-size: 13px; padding: 2px 4px; }
 .todo .btns .btn.ghost { color: var(--sub); }
+.todo .card-reply { display: flex; gap: 6px; margin-top: 8px; }
+.todo .card-reply[hidden] { display: none; }
+.todo .dlink { margin-left: 6px; color: var(--blue-ink); text-decoration: none; }
+.todo .follow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 8px 0 2px; padding: 6px 10px; border-radius: 8px; background: var(--blue-bg); font-size: 13px; }
+.todo .follow.fail { background: var(--red-bg); } .todo .follow.done { background: var(--green-bg); }
+.todo .follow .more-link { margin-left: auto; }
+.todo .card-reply input { flex: 1; min-width: 0; height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 13px; }
 .todo.hl { background: var(--blue-bg); border-radius: 12px; padding-left: 10px; padding-right: 10px; }
 .preview .row-sub { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .preview .row-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 600; }
@@ -1032,6 +1039,132 @@ select { -webkit-appearance: none; appearance: none; cursor: pointer; min-height
   ul.log li > a, .tk-t a, .fl-feed li > button { padding-block: 6px; }   /* 화면 모듈의 all: unset보다 무겁게 */
   .todo .t { padding-block: 2px; }
 }
+/* 주문과 문의를 우선 배치한 겨울 화면 */
+:root {
+  --bg:#f1f5f8; --ink:#132c42; --ink2:#263f53; --sub:#465f73; --muted:#576f82;
+  --fill:#e9f0f5; --fill2:#f5f8fa; --hover:#eaf4f8; --line:#dae5eb;
+  --blue:#076d81; --blue-d:#07586c; --blue-bg:#e1f3f4; --blue-ink:#006275;
+  --shadow:0 1px 3px #16365608; --r:16px; --r-sm:10px;
+  --side-w:224px; --side:#fff; --bar-h:66px; --st-run:#0b8295;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg:#0b1722; --ink:#f1f7fa; --ink2:#d1e3ef; --sub:#b1c6d7; --muted:#9ab3c6;
+    --card:#122534; --side:#101f2d; --line:#2a4050; --fill:#233c4d; --fill2:#172d3e; --hover:#203c50;
+    --blue:#268293; --blue-ink:#84e2ec; --blue-d:#15677a; --blue-bg:#153f4a;
+  }
+}
+.brand .logo { background:#113c52; box-shadow:inset 0 -4px #62bfbd; border-radius:11px 11px 11px 4px; }
+.brand small { margin-top:3px; }
+.sidebar .ask-btn { min-height:39px; }
+.nav-i[aria-current="page"] { background:var(--blue-bg); color:var(--blue-ink); }
+.nav-g { color:var(--muted); font-weight:650; }
+.nav-i .nb.new { font-size:0; width:6px; min-width:6px; height:6px; padding:0; background:var(--red); }
+#p-home { gap:18px; }
+#p-home .status { padding:0; border:1px solid var(--line); overflow:hidden; }
+#barund-alert { margin:0; border-radius:0; }
+.briefing {
+  position:relative; overflow:hidden; isolation:isolate; padding:20px 26px;
+  background:linear-gradient(105deg,#0d2d46 4%,#12405d 53%,#207486 100%); color:white;
+}
+#brief-date { font-size:13px; font-weight:550; color:#b6dce4; font-variant-numeric:tabular-nums; }
+#p-home .briefing h2 { margin:6px 0 5px; font-weight:720; font-size:clamp(22px,2vw,30px); color:white; letter-spacing:-.035em; }
+#p-home .briefing em { color:#aaf3e8; }
+#p-home .briefing em.bad { color:#ffdbc5; }
+#p-home .briefing .lead { font-size:14px; margin:0; color:#e3f1f6; }
+.briefing > :not(.snowfield) { display:block; max-width:69%; }
+.snowfield { position:absolute; z-index:-1; inset:0 0 0 auto; width:48%; pointer-events:none;
+  background:radial-gradient(circle at 76% 34%,#ffefcb 0 16px,#ffe6bb18 17px,transparent 58px),
+    radial-gradient(1.5px 1.5px at 33% 17%,#fff 90%,transparent),radial-gradient(1px 1px at 59% 49%,#fff 90%,transparent),
+    radial-gradient(1px 1px at 91% 22%,#fff 90%,transparent),radial-gradient(1px 1px at 44% 39%,#fff 90%,transparent),
+    radial-gradient(1px 1px at 20% 48%,#fff 90%,transparent),radial-gradient(1.5px 1.5px at 67% 12%,#fff 85%,transparent);
+}
+.snowfield::before,.snowfield::after,.snowfield i { position:absolute; content:""; inset:0; }
+.snowfield::before { background:#76acbd; clip-path:polygon(0 100%,27% 70%,31% 73%,48% 33%,52% 46%,57% 50%,63% 66%,75% 55%,84% 71%,99% 34%,100% 38%,100% 100%); }
+.snowfield::after { background:#e7f6fa; clip-path:polygon(38% 56%,48% 33%,52% 46%,57% 50%,60% 58%,52% 51%,50% 56%,47% 45%,46% 51%,44% 48%,38% 56%,100% 100%,100% 43%,99% 34%,91% 54%,96% 49%,98% 52%,100% 43%,100% 100%); }
+.snowfield i:first-child { background:#437f98; clip-path:polygon(13% 100%,36% 70%,48% 80%,59% 63%,65% 70%,82% 49%,87% 57%,91% 58%,100% 71%,100% 100%); }
+.snowfield i:nth-child(2) { background:#235770; clip-path:polygon(0 100%,22% 79%,32% 82%,39% 74%,58% 95%,72% 71%,84% 82%,100% 59%,100% 100%); }
+.snowfield i:last-child { background:#0e3a52; clip-path:polygon(27% 100%,48% 87%,68% 97%,76% 91%,78% 81%,77% 82%,79% 73%,78% 74%,80% 62%,82% 74%,81% 73%,83% 82%,82% 81%,84% 90%,88% 86%,87% 86%,90% 72%,89% 73%,91% 62%,90% 63%,92% 49%,94% 63%,93% 62%,95% 73%,94% 72%,97% 82%,100% 79%,100% 100%); }
+#stats { grid-template-columns:repeat(4,minmax(0,1fr)); padding:14px 0; gap:0; }
+#stats .stat { border-radius:0; box-shadow:none; background:transparent; padding:0 24px; min-height:0; }
+#stats .stat + .stat { border-left:1px solid var(--line); }
+#stats .stat:hover { background:var(--fill2); }
+#stats .stat .k { font-size:13px; color:var(--sub); }
+#stats .stat .k::before { display:none; }
+#stats .stat .k::after { content:'›'; margin-left:auto; color:var(--muted); }
+#stats .stat .v { margin:2px 0; font-size:26px; font-variant-numeric:tabular-nums; }
+#stats .stat .d { margin:0; color:var(--muted); font-size:12px; }
+#stats .stat.bad .v { color:var(--red-ink); }
+#p-home .home-cols, #p-home .stack { gap:18px; }
+#p-home .card-h h2 { font-size:17px; letter-spacing:-.03em; }
+#p-home .card-h { margin-bottom:10px; }
+#p-home .mine > li:not(.empty) { padding:14px 0; align-items:center; gap:12px; }
+.mine .sv { align-self:center; width:4px; height:32px; background:var(--line); }
+.mine .mt { line-height:1.45; font-size:15.5px; font-weight:650; margin:3px 0; }
+.mine .mm { margin:0; font-size:12px; font-weight:500; }
+.mine .reason, .reply-snippet { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; color:var(--sub); font-size:13px; line-height:1.5; overflow-wrap:anywhere; }
+.mine .ma { align-items:center; max-width:190px; }
+.mine .ma .btn { min-height:32px; }
+.mine .ma [data-act="done"] { color:var(--blue-ink); background:var(--blue-bg); }
+#priority-tabs { margin-bottom:0; }
+#health-preview:empty { display:none; }
+#reply-brief { font-size:14px; }
+.reply-line .reason { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; color:var(--sub); }
+.mine .ma button { max-width:100%; white-space:normal; height:auto; min-height:34px; overflow-wrap:anywhere; }
+.reply-counts { display:flex; gap:10px; }
+.reply-counts button { border:none; border-radius:11px; padding:11px 13px; flex:1; font:inherit; text-align:left; background:var(--fill2); color:var(--sub); cursor:pointer; }
+.reply-counts button:hover { background:var(--hover); }
+.reply-counts strong { display:block; font-size:21px; color:var(--ink); font-variant-numeric:tabular-nums; }
+.reply-counts .pending strong { color:var(--orange-ink); }
+.reply-line { display:block; width:100%; background:none; border:0; text-align:left; padding:13px 0 0; cursor:pointer; font:inherit; color:var(--ink); }
+.reply-line b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-bottom:4px; }
+.issue-search { display:flex; gap:8px; align-items:center; margin:12px 0; padding:0 14px; background:var(--fill2); border:1px solid var(--line); border-radius:12px; }
+.issue-search:focus-within { outline:2px solid var(--blue); }
+.issue-search input { background:transparent; border:none; outline:0; height:44px; flex:1; min-width:0; font:inherit; color:var(--ink); }
+#search-count { color:var(--muted); font-size:13px; }
+#todo-list .todo { padding:20px 0; }
+#todo-list .todo .t { font-size:17px; line-height:1.45; }
+#todo-list .todo .what { padding:10px 14px; background:var(--blue-bg); color:var(--blue-ink); }
+#todo-list .btns { gap:7px; }
+#todo-list .btns button { min-height:38px; }
+#todo-list .card-reply input { height:42px; }
+#todo-list .todo:focus-within { border-color:var(--blue); }
+#todo-list .todo .card-facts { line-height:1.6; }
+#p-home #upd-sec { padding:12px 18px; border:1px solid var(--line); }
+#p-home #upd-sec .upd-h { font-size:14px; }
+#p-home #upd-sec .upd-h h2 { font-size:14px; }
+#p-home #upd-sec .upd-lead { font-size:14px; }
+@media(min-width:1101px) { .home-cols { grid-template-columns:minmax(0,1.55fr) minmax(330px,1fr); } }
+@media(max-width:1100px) { #reply-sec { order:2; } }
+@media(max-width:700px) {
+  #p-home, #p-home .home-cols { gap:12px; }
+  .briefing { padding:16px; }
+  .briefing > :not(.snowfield) { max-width:100%; }
+  #p-home .briefing h2 { font-size:20px; }
+  #p-home .briefing .lead { font-size:12px; max-width:74%; }
+  #brief-date { font-size:12px; }
+  .snowfield { width:38%; height:66%; top:auto; opacity:.65; }
+  #stats { padding:12px 0; }
+  #stats .stat { text-align:center; padding:0 2px; }
+  #stats .stat .v { font-size:21px; }
+  #stats .stat .k { display:block; font-size:12px; letter-spacing:-.04em; line-height:1.3; }
+  #stats .stat .k::after, #stats .stat .d { display:none; }
+  #p-home .mine > li:not(.empty) { gap:5px 10px; padding:13px 0; }
+  .mine .ma { max-width:none; }
+  .mine .mt { font-size:15px; }
+  #priority-tabs { gap:5px; }
+  #priority-tabs .chipbtn { padding:6px 9px; font-size:12.5px; }
+  #p-home #upd-sec { padding:10px 14px; }
+  #p-home #upd-sec .upd-h { gap:6px; font-size:13px; }
+  #p-home #upd-sec .upd-h h2 { font-size:13px; }
+  #p-home #upd-sec .upd-h .upd-actions { margin-left:0; }
+  #p-home .mine .ma .btn, #todo-list .btns .btn { min-height:40px; }
+}
+@media(max-width:380px) {
+  #stats .stat .k { font-size:11px; }
+  .topbar .health { padding:0 7px; font-size:12px; }
+  .bar-t h1 { font-size:16px; }
+}
 </style>
 </head>
 <body>
@@ -1052,7 +1185,7 @@ select { -webkit-appearance: none; appearance: none; cursor: pointer; min-height
 <div class="shell">
   <header class="topbar" id="bar">
     <button class="icon-btn menu-btn" id="menu-btn" type="button" aria-label="전체 메뉴" aria-controls="side" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-    <div class="bar-t"><h1 id="page-title">한눈에</h1><p id="page-desc"></p></div>
+    <div class="bar-t"><h1 id="page-title">운영 요약</h1><p id="page-desc"></p></div>
     <button class="health" id="health" type="button" data-goto="health" aria-label="전체 상태"><span class="htxt">확인 중</span></button>
     <button class="btn primary sm ask-btn" type="button" data-open-ask aria-label="에이전트에게 맡기기"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> 맡기기</button>
   </header>
@@ -1060,28 +1193,37 @@ select { -webkit-appearance: none; appearance: none; cursor: pointer; min-height
   <main class="pages" id="pages">
     <div id="connection-notice" class="alert" role="status" hidden></div>
     <!-- 한눈에: 결론 한 문장·숫자 → 내 차례(바로 누르기) · 맡긴 일 → 사무실 · 시스템 -->
-    <section class="page" id="p-home" aria-label="한눈에">
+    <section class="page" id="p-home" aria-label="운영 요약">
       <div class="card status">
         <div class="alert" id="barund-alert" role="alert" hidden></div>
-        <h2 id="hero-title">불러오는 중</h2>
-        <p class="lead" id="hero-lead"></p>
+        <div class="briefing">
+          <div class="snowfield" aria-hidden="true"><i></i><i></i><i></i></div>
+          <time id="brief-date"></time>
+          <h2 id="hero-title">운영 현황을 불러오는 중</h2>
+          <p class="lead" id="hero-lead"></p>
+        </div>
         <div class="stats" id="stats"></div>
       </div>
       <div class="home-cols">
         <div class="stack">
           <div class="card" id="mine-sec">
-            <div class="card-h"><h2>내 차례</h2><span class="badge" id="mine-n" hidden></span><button class="more-link" type="button" data-goto="todo">전체 보기 ›</button>
-              <span class="desc">급한 것부터, 디스코드와 같이 처리돼요</span></div>
+            <div class="card-h"><h2>먼저 확인할 일</h2><span class="badge" id="mine-n" hidden></span><button class="more-link" type="button" data-goto="todo">전체 보기 ›</button>
+            </div>
+            <div id="priority-tabs" class="todo-fil" role="group" aria-label="먼저 볼 카드"></div>
             <ul class="mine" id="todo-preview"></ul>
           </div>
           <div class="card" id="office-sec">
-            <div class="card-h"><h2>사무실</h2><span class="office-count" id="office-count"></span>
-              <span class="desc">누르면 한 일과 할 일이 보여요</span></div>
+            <div class="card-h"><h2>담당자별 진행 상황</h2><span class="office-count" id="office-count"></span>
+              <span class="desc">담당자를 선택하면 최근 작업이 열려요.</span></div>
             <div id="office"></div>
             <div id="office-detail" hidden></div>
           </div>
         </div>
         <div class="stack">
+          <div class="card" id="reply-sec">
+            <div class="card-h"><h2>문의 후속 조치</h2><button class="more-link" type="button" data-goto="asks">문의 전체 ›</button></div>
+            <div id="reply-brief" role="status">문의 내역을 불러오는 중</div>
+          </div>
           <div class="card" id="htask-sec">
             <div class="card-h"><h2>맡긴 일</h2><span id="htask-n"></span><button class="more-link" type="button" data-goto="tasks">자세히 ›</button></div>
             <ul class="tl" id="home-tasks"><li class="muted small">불러오는 중…</li></ul>
@@ -1099,11 +1241,15 @@ select { -webkit-appearance: none; appearance: none; cursor: pointer; min-height
       <div class="card" id="todo">
         <div class="card-h"><h2>할 일 카드</h2>
           <span class="act"><button class="btn sm ghost" data-act="review" type="button">끝난 것 다시 확인</button><button class="btn sm ghost" data-act="refresh" type="button">디스코드와 맞추기</button></span>
-          <span class="desc">디스코드 #할-일과 같은 카드예요</span></div>
+          </div>
+        <label class="issue-search"><span class="sr-only">할 일 검색</span>
+          <input type="search" id="issue-search" placeholder="상품명, 주문번호, 고객명, 답변 검색" autocomplete="off">
+          <span id="search-count" role="status"></span>
+        </label>
         <div id="todo-list"></div>
       </div>
       <div class="card" id="board-sec">
-        <div class="card-h"><h2>일 보드</h2><span class="desc">모든 일을 상태별로 모았어요</span></div>
+        <div class="card-h"><h2>처리 단계별 업무</h2></div>
         <div class="board" id="board"></div>
       </div>
     </section>
@@ -1123,7 +1269,7 @@ select { -webkit-appearance: none; appearance: none; cursor: pointer; min-height
     <section class="page" id="p-sourcing" aria-label="소싱" hidden></section>
     <section class="page" id="p-auto" aria-label="자동화율" hidden></section>
 
-    <section class="page" id="p-health" aria-label="운영 건강" hidden></section>
+    <section class="page" id="p-health" aria-label="시스템 상태" hidden></section>
 
     <section class="page" id="p-work" aria-label="회차·허브" hidden>
       <div class="card" id="jobs-sec">
@@ -1181,9 +1327,9 @@ select { -webkit-appearance: none; appearance: none; cursor: pointer; min-height
   </form>
 </dialog>
 
-<script src="config.js?v=f02367fa4d"></script>
-<script src="transport.js?v=f02367fa4d"></script>
-<script src="navigation.js?v=f02367fa4d"></script>
+<script src="config.js?v=4afd8450f8"></script>
+<script src="transport.js?v=4afd8450f8"></script>
+<script src="navigation.js?v=4afd8450f8"></script>
 <script>
 // 같은 화면을 두 곳에서 쓴다: 맥미니(tailnet)에서는 같은 주소, GitHub Pages에서는 config.js의 BARUN_API(맥미니 Funnel)로 + 사람별 토큰.
 const API = (window.BARUN_API || '').replace(/\/$/, '');
@@ -1234,7 +1380,7 @@ function showLogin() {
 function logout() { try { localStorage.removeItem('barun.token'); } catch (e) { /* 무시 */ } TOKEN = ''; location.reload(); }
 // 영어 코드·내부 이름 → 화면 말(2026-11-12 리뉴얼 — 화면마다 따로 두던 표를 한 곳에). 모듈은 window.koLabel(값)만 쓴다. 모르는 값은 그대로.
 const KO_LABEL = {
-  coupang: '쿠팡', naver: '네이버', CANCELED_BY_NOPAYMENT: '미입금 취소', PURCHASE_DECIDE: '구매확정', PAYED: '결제완료', ACCEPT: '결제완료', INSTRUCT: '상품준비중', PLACE: '발주확인',
+  orders: '주문·발송', coupang: '쿠팡', naver: '네이버', CANCELED_BY_NOPAYMENT: '미입금 취소', PURCHASE_DECIDE: '구매확정', PAYED: '결제완료', ACCEPT: '결제완료', INSTRUCT: '상품준비중', PLACE: '발주확인',
   DEPARTURE: '출고', DELIVERING: '배송 중', DELIVERED: '배송완료', FINAL_DELIVERY: '배송완료', NONE_TRACKING: '송장 없이 배송', PURCHASE_DECIDED: '구매확정', CANCELED: '취소됨',
   CANCEL: '취소', CANCEL_REQUEST: '취소요청', RETURN: '반품', RETURNED: '반품됨', RETURNS_COMPLETED: '반품완료', RETURNS_UNCHECKED: '반품 접수', RETURN_REQUEST: '반품요청',
   EXCHANGE: '교환', EXCHANGE_REQUEST: '교환요청', DISPATCHED: '발송', CANCEL_DONE: '취소완료', CANCEL_REJECT: '취소거부', RETURN_DONE: '반품완료', RETURN_REJECT: '반품거부',
@@ -1274,8 +1420,15 @@ async function act(body, btn) {
 }
 document.addEventListener('click', (ev) => {
   const b = ev.target.closest('[data-act]'); if (b) { act(Object.assign({ action: b.dataset.act }, b.dataset.key ? { key: b.dataset.key } : {}, b.dataset.job ? { job: b.dataset.job } : {}, b.dataset.idx != null ? { idx: +b.dataset.idx } : {}), b); return; }
-  const g = ev.target.closest('[data-goto]'); if (g) { const [tab, focus] = g.dataset.goto.split(':'); showTab(tab); const f = g.dataset.focus || focus;
-    if (f && !$(f) && tab === 'todo' && todoFilter !== 'all' && lastState) { todoFilter = 'all'; render(lastState); }   // 2026-11-06: 묶음에 가려진 카드로 못 가던 것
+  const g = ev.target.closest('[data-goto]'); if (g) {
+    const [tab, focus] = g.dataset.goto.split(':');
+    if (tab === 'todo' && lastState) {
+      $('issue-search').value = '';
+      todoFilter = g.dataset.filter || 'all';
+      if (g.dataset.focus) openTodos.add(g.dataset.focus.slice(5));
+      renderIssues(lastState);
+    }
+    showTab(tab); const f = g.dataset.focus || focus;
     if (f) setTimeout(() => focusEl(f), 60); return; }
   if (ev.target.closest('[data-open-ask]')) openAsk();
 });
@@ -1738,6 +1891,12 @@ document.addEventListener('barun:tasks', (e) => {
   if (c.wait) n.append(chip(`답 기다림 ${c.wait}`, 'warn'), document.createTextNode(' '));
   if (c.queued) n.append(chip(`차례 ${c.queued}`));
   window.barunBadge('tasks', (c.wait || 0));
+  const stat = document.querySelector('#stats [data-goto="tasks"]');
+  if (stat && Number.isInteger(c.wait)) {
+    stat.classList.toggle('run', c.wait > 0);
+    stat.querySelector('.v').replaceChildren(String(c.wait), el('small', null, '건'));
+    stat.setAttribute('aria-label', `내 답변 대기 ${c.wait}건, 맡긴 일에서 확인`);
+  }
   if (!open.length) {
     const li = el('li'); li.append(el('span', 'tt muted small', '맡긴 일 없음')); const b = el('button', 'btn xs weak'); b.innerHTML = `${ico('plus')} 맡기기`; b.type = 'button'; b.dataset.openAsk = ''; li.append(b); ul.append(li);
   }
@@ -1746,11 +1905,216 @@ document.addEventListener('barun:tasks', (e) => {
     const li = el('li'); li.append(el('span', 'dot ' + cls));
     const tt = el('span', 'tt'); tt.append(el('b', null, clean(t.title) || '(제목 없음)'), el('span', null, lab + ' · ' + clean(t.state === 'run' ? (t.doing || (t.steps || []).slice(-1)[0] || '시작') : (t.summary || t.by || ''))));
     li.append(tt, el('span', 'tm', t.state === 'run' ? `${dur(t.secs)}째` : dur(t.secs)));
+    if (safeUrl(t.url)) { const a = el('a', 'tm', '↗'); a.href = safeUrl(t.url); a.target = '_blank'; a.rel = 'noopener'; a.title = '디스코드에서 진행 보기'; a.onclick = (ev) => ev.stopPropagation(); li.append(a); }
     li.style.cursor = 'pointer'; li.dataset.goto = 'tasks'; ul.append(li);
   }
   if (open.length > 6) { const li = el('li'); const b = el('button', 'more-link', `${open.length - 6}건 더 보기 ›`); b.type = 'button'; b.dataset.goto = 'tasks'; b.style.marginLeft = '0'; li.append(b); ul.append(li); }
   if (c.done) { const li = el('li'); li.append(el('span', 'dot ok'), el('span', 'tt muted small', `최근 ${d.hours || 48}시간 끝낸 일 ${c.done}건${c.fail ? ` · 실패 ${c.fail}건` : ''}`)); li.dataset.goto = 'tasks'; li.style.cursor = 'pointer'; ul.append(li); }
 });
+
+let priority = 'all';
+const replyForms = new Map();
+const issueTime = i => i.changed_at || i.last;
+const normalizeQuery = value => String(value || '').normalize('NFC').toLowerCase().replace(/\s+/g, '');
+$('issue-search').addEventListener('input', () => { if (lastState) renderIssues(lastState); });
+
+function renderIssues(s) {
+  const issues = (s.issues || []).filter(i => i.state !== 'snoozed');
+  const snoozed = (s.issues || []).filter(i => i.state === 'snoozed');
+  const missing = s.sections?.issues?.state === 'unavailable';
+  const staleIssues = s.sections?.issues?.state === 'stale';
+  const dom = Object.fromEntries((s.team || []).map(m => [m.domain, m.name.replace(/^\S+\s+/, '')]));
+  const urgent = issues.filter(i => ['urgent', 'critical'].includes(i.severity)).length;
+  const keys = new Set((s.issues || []).map(i => i.key));
+  if (!missing) for (const key of replyForms.keys()) if (!keys.has(key)) replyForms.delete(key);
+  const focused = document.activeElement;
+  const writing = focused?.closest('.card-reply');
+  const expanded = new Set([...document.querySelectorAll('#todo-list .todo details[open]')].map(d => d.parentNode.id));
+  // 한눈에 '내 차례' — 급한 것·버튼 한 번이면 끝나는 것 먼저 6개, 버튼까지
+  const order = { urgent: 0, critical: 0, todo: 1, high: 1, info: 2 };
+  const oneTap = (i) => i.approval || i.choices?.length;
+  const priorityFilters = [
+    ['all', '전체', () => true], ['urgent', '긴급', i => order[i.severity] === 0],
+    ['tap', '선택·승인', oneTap], ['follow', '후속 답변', i => !!i.follow?.summary]
+  ];
+  // 2026-12-10: 디스코드 #할-일 고정 글(notify/inbox_top)과 같은 순서 — 급하지 않은데 3일 넘게 그대로인 카드는 아래로(38일 된 선택 카드가 맨 위에 오던 것),
+  //   그 안에서 급함 → 버튼 한 번이면 끝 → 최근 바뀐 것
+  const staleCard = (i) => (order[i.severity] ?? 3) > 0 && issueTime(i) && (Date.parse(s.now) - Date.parse(issueTime(i))) > 72 * 3600e3;
+  const sorted = [...issues].sort((a, b) => (staleCard(a) ? 1 : 0) - (staleCard(b) ? 1 : 0) || (order[a.severity] ?? 3) - (order[b.severity] ?? 3)
+    || (oneTap(b) ? 1 : 0) - (oneTap(a) ? 1 : 0) || String(issueTime(b) || '').localeCompare(String(issueTime(a) || '')));
+  const pv = $('todo-preview'); pv.textContent = '';
+  const mn = $('mine-n'); mn.hidden = !issues.length; mn.textContent = `${issues.length}건`; mn.className = 'badge ' + (urgent ? 'bad' : 'warn');
+  const tabs = $('priority-tabs');
+  tabs.replaceChildren();
+  if (missing) {
+    mn.hidden = true;
+    pv.append(el('li', 'empty', '할 일 목록을 읽지 못했어요. 다시 불러오기를 눌러 주세요.'));
+  }
+  if (!sorted.some(priorityFilters.find(([k]) => k === priority)[2])) priority = 'all';
+  for (const [key, label, match] of priorityFilters) {
+    const n = sorted.filter(match).length;
+    if (!n) continue;
+    const btn = el('button', 'chipbtn' + (key === priority ? ' on' : ''), `${label} ${n}`);
+    btn.type = 'button';
+    btn.dataset.priority = key;
+    btn.setAttribute('aria-pressed', String(key === priority));
+    btn.onclick = () => {
+      priority = key;
+      renderIssues(s);
+      tabs.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+    };
+    tabs.append(btn);
+  }
+  const preview = sorted.filter(priorityFilters.find(([k]) => k === priority)[2]);
+  if (!issues.length && !missing) pv.append(el('li', 'empty', '확인할 카드가 없어요.'));
+  preview.slice(0, 6).forEach((i) => {
+    const li = el('li'); const [sl, sc] = SV[i.severity] || ['', ''];
+    li.append(el('span', 'sv ' + (oneTap(i) && sc !== 'bad' ? 'run' : sc)));
+    const body = el('div'); const t = el('button', 'mt', clean(i.title).replace(/\s*[—–-]\s*$/, '')); t.type = 'button'; t.dataset.goto = 'todo'; t.dataset.focus = 'todo-' + i.key;
+    const cue = i.follow?.summary || i.presentation?.facts?.[0] || i.todo || i.body;
+    body.append(el('div', 'mm', [sl, dom[i.domain] || koLabel(i.domain), issueTime(i) ? relDay(issueTime(i), s.now) : ''].filter(Boolean).join(' · ')), t);
+    if (cue && cue !== i.title) body.append(el('div', 'reason', (i.follow?.summary ? '최근 답 · ' : '') + clean(cue).replace(/\*\*/g, '')));
+    const a = el('div', 'ma');
+    const B = (lab, ac, cls, idx) => { const b = el('button', 'btn xs ' + cls, lab); b.type = 'button'; b.dataset.act = ac; b.dataset.key = i.key; if (idx != null) b.dataset.idx = idx; a.append(b); };
+    if (i.approval_unavailable) a.append(el('span', 'muted small', '승인 정보 확인 필요'));
+    else if (i.approval) { B('승인', 'approve', 'primary'); B('거절', 'reject', 'ghost'); }
+    else if ((i.choices || []).length) (i.choices || []).slice(0, 3).forEach((c, k) => B(c, 'choose', k ? 'ghost' : 'primary', k));
+    else if (i.key !== 'login-needed') B('처리했어요', 'done', 'primary');
+    if (safeUrl(i.url)) { const dl = el('a', 'btn xs ghost', '↗'); dl.href = safeUrl(i.url); dl.target = '_blank'; dl.rel = 'noopener'; dl.title = '디스코드 글 — 시킨 일의 진행·답'; a.append(dl); }   // 2026-12-11
+    li.append(body, a); pv.append(li);
+  });
+  if (preview.length > 6) { const li = el('li'); li.style.display = 'block'; const b = el('button', 'more-link', `${preview.length - 6}건 더 보기 ›`); b.dataset.filter = priority; b.type = 'button'; b.dataset.goto = 'todo'; b.style.marginLeft = '0'; li.append(b); pv.append(li); }
+
+  // 할 일 — 급한 것·승인 먼저, 버튼은 한 줄(주 행동 하나 + 보조)
+  const tl = $('todo-list'); tl.textContent = '';
+  if (missing) tl.append(el('div', 'empty', '할 일 목록을 읽지 못했어요.'));
+  else if (!issues.length && !snoozed.length) tl.append(el('div', 'empty', '열린 할 일 없음' + (snoozed.length ? ` · 미룬 일 ${snoozed.length}건` : '')));
+  // 묶어 보기(2026-10-22 사장님 "더 편하게"): 버튼 한 번으로 끝나는 것 · 3일 넘게 그대로인 것 — 오래된 건 한꺼번에 정리
+  const oldOne = (i) => issueTime(i) && (Date.parse(s.now) - Date.parse(issueTime(i))) > 72 * 3600e3;
+  const FIL = [...priorityFilters, ['old', '3일 이상', oldOne], ['snz', '미룸', () => true]];
+  const fbar = el('div', 'todo-fil');
+  // 2026-11-06: 고른 묶음의 마지막 카드를 처리하면 칩이 사라지고 목록이 빈 채로 남았음 → 0건이면 전체로(칩을 그리기 전에)
+  { const f = FIL.find((x) => x[0] === todoFilter); if (!f || (todoFilter === 'snz' ? snoozed : issues).filter(f[2]).length === 0) todoFilter = 'all'; }
+  for (const [k, lab, fn] of FIL) {
+    const n = (k === 'snz' ? snoozed : issues).filter(fn).length; if (k !== 'all' && !n) continue;
+    const b = el('button', 'chipbtn' + (todoFilter === k ? ' on' : ''), `${lab} ${n}`); b.type = 'button'; b.setAttribute('aria-pressed', String(todoFilter === k));
+    b.onclick = () => {
+      todoFilter = k;
+      renderIssues(s);
+      tl.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+    };
+    fbar.append(b);
+  }
+  const query = normalizeQuery($('issue-search').value);
+  const group = todoFilter === 'snz' ? snoozed : sorted.filter(FIL.find(f => f[0] === todoFilter)[2]);
+  const shown = query ? group.filter(i => [i.title, i.key, i.body, i.presentation?.detail, i.todo, i.follow?.summary]
+    .some(v => normalizeQuery(v).includes(query))) : group;
+  $('search-count').textContent = missing ? '' : `${shown.length}건`;
+  const closable = shown.filter(i => i.state === 'open' && !i.approval_unavailable && !oneTap(i) && !['urgent', 'critical'].includes(i.severity) && i.key !== 'login-needed');
+  if (todoFilter === 'old' && closable.length && !query && (!s.sections?.issues || s.sections.issues.state === 'ok')) {
+    const bulk = el('button', 'btn sm weak', `${closable.length}건 일괄 처리`); bulk.type = 'button';
+    bulk.onclick = async () => {
+      if (!confirm(`${closable.length}건을 닫을까요? 긴급, 선택·승인, 보는 중인 카드는 남겨요.`)) return;
+      bulk.disabled = true;
+      let closed = 0;
+      for (const i of closable) { try { const r = await apiFetch('/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'done', key: i.key, note: '현황판에서 오래된 카드 한꺼번에 정리' }) }); const j = await r.json(); if (r.ok && j.ok) closed++; } catch (e) { /* 실패 건은 그대로 유지 */ } }
+      toast(`${closed}건 처리${closed < closable.length ? ` · ${closable.length - closed}건은 다시 확인해 주세요` : ''}`); todoFilter = 'all'; tick();
+    };
+    fbar.append(bulk);
+  }
+  if (issues.length || snoozed.length) tl.append(fbar);
+  if (query && !shown.length && !missing) tl.append(el('div', 'empty', '이 분류에는 검색 결과가 없어요.'));
+  for (const i of shown) {
+    const it = el('div', 'todo' + (openTodos.has(i.key) ? ' open' : '')); it.id = 'todo-' + i.key;
+    const [sl, sc] = SV[i.severity] || [i.severity || '', ''];
+    const meta = el('div', 'meta'); meta.append(chip(sl, sc));
+    if (i.approval) meta.append(chip('승인 필요'));             // 색은 급한 정도(맨 앞 칩)에만 — 종류 칩은 회색
+    if ((i.choices || []).length) meta.append(chip('골라 주세요'));
+    if (i.state === 'ack') meta.append(chip('보는 중'));
+    if (i.state === 'snoozed') meta.append(chip(`미룸${i.snooze_until ? ' · ' + relDay(i.snooze_until, s.now) + '까지' : ''}`));
+    if (oldOne(i)) meta.append(chip(`${Math.floor((Date.parse(s.now) - Date.parse(issueTime(i))) / 864e5)}일째`, 'warn'));
+    meta.append(el('span', null, [dom[i.domain] || koLabel(i.domain), issueTime(i) ? relDay(issueTime(i), s.now) : ''].filter(Boolean).join(' · ')));
+    if (safeUrl(i.url)) { const dl = el('a', 'small dlink', '디스코드 글 ↗'); dl.href = safeUrl(i.url); dl.target = '_blank'; dl.rel = 'noopener'; dl.title = '이 카드의 디스코드 글 — 시킨 일의 진행·답이 여기에'; meta.append(dl); }
+    const t = el('div', 't', clean(i.title)); t.tabIndex = 0; t.setAttribute('role', 'button'); t.setAttribute('aria-expanded', String(openTodos.has(i.key)));
+    const toggle = () => { it.classList.toggle('open'); openTodos[it.classList.contains('open') ? 'add' : 'delete'](i.key); t.setAttribute('aria-expanded', String(it.classList.contains('open'))); };
+    t.onclick = toggle; t.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } };
+    it.append(meta, t);
+    // 2026-12-10: 이 카드로 시킨 일(말하기·선택·디스코드 답글)의 후속 — 지금 상태·마지막 답, 누르면 디스코드 글
+    if (i.follow) {
+      const f = i.follow, fw = el('div', 'follow ' + (f.state || ''));
+      fw.append(el('b', null, `🤖 시킨 일 · ${f.label}${f.stage && ['run', 'wait'].includes(f.state) ? ` (${f.stage})` : ''}`),
+        el('span', null, [f.at ? relDay(f.at, s.now) : '', clean(f.summary || '')].filter(Boolean).join(' · ')));
+      if (safeUrl(i.url)) { const a2 = el('a', 'more-link', '디스코드에서 보기 ›'); a2.href = safeUrl(i.url); a2.target = '_blank'; a2.rel = 'noopener'; fw.append(a2); }
+      it.append(fw);
+    }
+    const content = i.presentation || { action: i.todo, facts: [], effects: [] };
+    if (content.action) it.append(el('div', 'what', tidy(content.action.replace(/\*\*/g, ''))));
+    // 근거는 두 줄까지 보이고 나머지는 제목을 눌러 펼침(2026-11-12 리뉴얼 — 카드 25장이 8,700px이던 것)
+    if (content.facts?.length) { const facts = el('ul', 'card-facts'); content.facts.forEach(x => facts.append(el('li', null, tidy(x)))); it.append(facts);
+      if (content.facts.length > 2) { const mo = el('button', 'more-link facts-more', `근거 ${content.facts.length - 2}줄 더 보기`); mo.type = 'button'; mo.onclick = toggle; it.append(mo); } }
+    if (content.effects?.length) it.append(el('p', 'small effects', tidy(content.effects.join('\n'))));
+    const original = content.detail || i.body;
+    if (original) {
+      const d = el('details');
+      d.open = expanded.has(it.id);
+      d.append(el('summary', null, '원문 보기'), Object.assign(document.createElement('pre'), { textContent: original }));
+      it.append(d);
+    }
+    const bs = el('div', 'btns');
+    const B = (lab, a, cls) => { const b = el('button', 'btn sm ' + (cls || ''), lab); b.type = 'button'; b.dataset.act = a; b.dataset.key = i.key; bs.append(b); };
+    if (i.approval) { B('승인', 'approve', 'primary'); B('거절', 'reject', 'danger'); }
+    (i.choices || []).forEach((c, k) => { const b = el('button', 'btn sm ' + (k ? 'weak' : 'primary'), c); b.type = 'button'; b.dataset.act = 'choose'; b.dataset.key = i.key; b.dataset.idx = k; bs.append(b); });
+    if (i.approval_unavailable) bs.append(el('span', 'muted small', '승인 정보를 읽지 못했어요. 다시 불러와 주세요.'));
+    else if (i.key !== 'login-needed') B('처리했어요', 'done', i.approval || (i.choices || []).length ? 'ghost' : 'primary');   // 로그인 카드는 사이트별로 로그인되면 저절로 줄어듦(notify/logins)
+    // 로그인 카드: 사이트 줄마다 '로그인했어요' — 자동 확인되는 곳은 확인 후, 확인 길이 없는 곳은 바로 지움(notify/logins.confirm)
+    else (i.sites || []).forEach((st) => { const b = el('button', 'btn sm weak', `${st.replace(/\s*\(.*\)$/, '').slice(0, 16)} 로그인했어요`); b.type = 'button'; b.title = st; b.dataset.act = 'login_ok'; b.dataset.key = st; bs.append(b); });
+    B('보는 중', 'ack', 'ghost'); B('내일 아침 다시', 'snooze', 'ghost');
+    it.append(bs);
+    // 2026-12-09 임아기 '수정을 하고 싶어도 할 수가 없어' — 디스코드 카드 글 답글처럼 여기서도 에이전트에게 시킴(notify/tasks.card_reply, 같은 대화로 이어 감)
+    if (i.thread && i.key !== 'login-needed') {
+      // 2026-12-10: 칸을 늘 펼쳐 두면 카드 51장마다 한 줄씩 길어져(휴대폰) [💬 말하기]를 눌러야 펼침
+      const rt = el('button', 'btn sm ghost reply-toggle', '💬 말하기'); rt.type = 'button'; rt.setAttribute('aria-expanded', 'false'); bs.append(rt);
+      let rf = replyForms.get(i.key);
+      if (!rf) {
+        rf = el('form', 'card-reply');
+        rf.hidden = true;
+        const ri = el('input');
+        ri.type = 'text';
+        ri.maxLength = 1500;
+        ri.placeholder = '이 카드에 답글 남기기';
+        ri.setAttribute('aria-label', '카드 답글');
+        const rb = el('button', 'btn sm primary', '보내기');
+        rb.type = 'submit';
+        rf.append(ri, rb);
+        const key = i.key;
+        rf.onsubmit = async ev => {
+          ev.preventDefault();
+          const text = ri.value.trim();
+          if (!text || rb.disabled || lastState?.sections?.issues?.state === 'stale') return;
+          const j = await act({ action: 'card_reply', key, text }, rb);
+          if (j?.ok && ri.value.trim() === text) ri.value = '';
+        };
+        replyForms.set(key, rf);
+      }
+      const ri = rf.querySelector('input');
+      const submit = rf.querySelector('button');
+      if (submit.dataset.stale) { submit.disabled = false; delete submit.dataset.stale; }
+      if (staleIssues && !submit.disabled) { submit.disabled = true; submit.dataset.stale = '1'; }
+      rt.setAttribute('aria-expanded', String(!rf.hidden));
+      rt.onclick = () => { rf.hidden = !rf.hidden; rt.setAttribute('aria-expanded', String(!rf.hidden)); if (!rf.hidden) ri.focus(); };
+      it.append(rf);
+    }
+    tl.append(it);
+  }
+
+  if (staleIssues) {
+    for (const list of [tl, pv]) {
+      list.prepend(el(list === pv ? 'li' : 'div', 'muted small', '이전 목록이에요. 새로 불러온 뒤 처리할 수 있어요.'));
+      list.querySelectorAll('button[data-act]').forEach(b => { b.disabled = true; });
+    }
+  }
+  if (writing && focused.isConnected && focused !== document.activeElement) focused.focus({ preventScroll: true });
+}
 
 function render(s) {
   lastState = s;
@@ -1766,10 +2130,10 @@ function render(s) {
   const failNow = agentFails.length + lcFails.length;   // 지금(마지막 결과) 실패 중 — 위 막대
   const fails24 = s.fails || [];                         // 최근 24시간 실패(에이전트·스크립트·허브) — '최근 실패' 칸(2026-10-25 감사: 마지막 결과만 봐 0건)
   const fails = failNow;
-  const taskWait = (s.tasks || []).filter((t) => t.state === 'wait').length;   // 서버가 답 기다리는 맡긴 일은 오래돼도 다 보냄
-  const approvals = (s.approvals || 0) + taskWait;
+  const taskWait = window.barunTasksData?.counts?.wait ?? (s.tasks || []).filter((t) => t.state === 'wait').length;   // 서버가 답 기다리는 맡긴 일은 오래돼도 다 보냄
+
   const allIssues = s.issues || [];
-  const snoozed = allIssues.filter((i) => i.state === 'snoozed');   // 미룬 카드는 수에서 빼고 따로(디스코드 #상황판과 같은 기준)
+  const snoozed = allIssues.filter((i) => i.state === 'snoozed');
   const issues = allIssues.filter((i) => i.state !== 'snoozed');
   const busy = team.filter((m) => (m.state || '').startsWith('🟢')).length;
   const im = s.improve || {};
@@ -1780,41 +2144,49 @@ function render(s) {
   const us = (s.usage || {}).claude || {}, uw = us.windows || {};
   const pct = (w) => (uw[w] && uw[w].util != null) ? Math.round(uw[w].util * 100) : null;
   const p5 = pct('five_hour'), p7 = pct('seven_day');
-  const sv = s.savings || {}, svA = sv.all || {}, svH = (sv.human || {}).all || 0;
+  const sv = s.savings || {};
   const H = (s.hub || {}).health || {};
   const hubBad = H.sources ? Object.values(H.sources).filter((v) => !v.ok).length : 0;
 
   // 위 막대 전체 상태 + 첫 카드 결론 한 문장
   const ht = $('hero-title'); ht.textContent = '';
-  let lvl = 'ok', htxt = '정상 운영 중';
+  let lvl = 'ok', htxt = '시스템 정상';
   if (us.blocked) { ht.append('Claude 사용량 ', el('em', 'bad', '한도'), ` · ${us.until} 해제`); lvl = 'bad'; htxt = '사용량 한도'; }
   else if (bd && bd.alive === false) { ht.append('회차 대기열 ', el('em', 'bad', '멈춤')); lvl = 'bad'; htxt = '대기열 멈춤'; }
   else if (fails) { ht.append('마지막 실행이 실패한 작업 ', el('em', 'bad', `${fails}건`)); lvl = 'bad'; htxt = `마지막 실행 실패 ${fails}건`; }
-  else if (urgent) { ht.append('급한 일 ', el('em', 'bad', `${urgent}건`)); lvl = 'warn'; htxt = `급한 일 ${urgent}건`; }
+  else if (urgent) { ht.append('긴급 카드 ', el('em', 'bad', `${urgent}건`), '을 먼저 확인하세요'); }
   else if (issues.length) { ht.append('확인할 일 ', el('em', null, `${issues.length}건`)); }
-  else ht.textContent = '모두 정상';
-  if (lvl === 'ok' && (stale.length || hubBad)) { lvl = 'warn'; htxt = stale.length ? '멈춤 의심' : '허브 확인 지연'; }
+  else if (stale.length || hubBad || H.alive === false) ht.textContent = '자동 점검이 지연되고 있어요';
+  else ht.textContent = '지금 확인할 카드는 없어요';
+  const incomplete = Object.entries(s.sections || {}).filter(([, v]) => v.state !== 'ok');
+  const missingIssues = s.sections?.issues?.state === 'unavailable';
+  if (missingIssues && lvl === 'ok') ht.textContent = '할 일 목록을 불러오지 못했어요';
+  else if (incomplete.length && !issues.length && lvl === 'ok') ht.textContent = '일부 자료를 다시 확인하고 있어요';
+  const date = new Date(s.now);
+  $('brief-date').dateTime = s.now;
+  $('brief-date').textContent = date.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' })
+    + '  ·  ' + s.now.slice(11, 16) + ' 기준';
+  if (lvl === 'ok' && (stale.length || hubBad || H.alive === false)) { lvl = 'warn'; htxt = stale.length ? '멈춤 의심' : '허브 확인 지연'; }
   const hp = $('health'); hp.className = 'health ' + (lvl === 'ok' ? '' : lvl); const hshow = htxt.replace('마지막 실행 실패', '지금 실패'); hp.querySelector('.htxt').textContent = hshow; hp.setAttribute('aria-label', '전체 상태: ' + hshow);   // 2026-11-06: 아래 '24시간 동안 실패'와 다른 수인 걸 말로 · 2026-11-12: aria-label이 주석 안에 들어가 안 붙던 것
-  $('hero-lead').textContent = `${busy}명 일하는 중` + (nextJob ? ` · 다음 회차 ${nextJob.next} ${(nextJob.desc || nextJob.id).split(/ — |: /)[0]}` : '') + (stale.length ? ` · 멈춤 의심 ${stale.map(([n]) => n).join(', ')}` : '');
+  $('hero-lead').textContent = `에이전트 ${busy}명 작업 중` + (nextJob ? ` · 다음 회차 ${nextJob.next} ${(nextJob.desc || nextJob.id).split(/ — |: /)[0]}` : '') + (stale.length ? ` · 멈춤 의심 ${stale.map(([n]) => n).join(', ')}` : '');
   const al = $('barund-alert');
   if (bd && bd.alive === false) { al.hidden = false; al.innerHTML = ico('alert') + ' '; al.append(`회차 대기열이 응답하지 않아요${bd.at ? ` · 마지막 신호 ${hm(bd.at)}` : ''} · 정기·이벤트 회차 멈춤`); }
   else if (us.blocked) { al.hidden = false; al.innerHTML = ico('alert') + ' '; al.append(`Claude 사용량 한도 · ${us.until} 해제 · ${s.usage?.codex?.blocked ? 'Codex도 사용 한도에 도달했어요' : s.usage?.codex?.available === false ? 'Codex 실행 파일을 확인해 주세요' : '작업판과 무인 회차는 Codex로 이어가요'}`); }
   else al.hidden = true;
   renderSavings(sv);
+  const needChoice = issues.filter(i => i.approval || i.choices?.length).length;
+  const unknownChoice = issues.some(i => i.approval_unavailable);
+  const count = (key, value) => s.sections?.[key]?.state === 'unavailable' ? '—' : value;
   const ST = [
-    // 2026-11-06 UX 검토: 이름이 세는 것을 그대로 말하게(위 막대 '지금 실패'와 '24시간 동안 실패'가 달라 보이던 것)
-    ['확인할 일', issues.length, '건', [urgent ? `긴급 ${urgent}건` : issues.length ? '디스코드 #할-일과 같아요' : '지금은 없어요', snoozed.length ? `미룸 ${snoozed.length}` : ''].filter(Boolean).join(' · '), urgent ? 'bad' : issues.length ? 'warn' : 'ok', 'todo'],
-    ['승인 기다림', approvals, '건', taskWait ? `승인 카드 ${s.approvals || 0} · 맡긴 일 ${taskWait}` : '버튼만 누르면 끝나요', approvals ? 'warn' : 'ok', taskWait && !s.approvals ? 'tasks' : 'todo'],
-    ['일하는 중', busy, '명', `직원 ${team.length}명 중`, busy ? 'run' : '', 'home:office-sec'],
-    ['24시간 동안 실패', fails24.length, '번', fails24.length ? `지금 실패 ${failNow}건 · ${[...new Set(fails24.map((f) => f.what))].slice(0, 2).join(', ')}` : '깨끗해요', failNow ? 'bad' : fails24.length ? 'warn' : 'ok', 'work'],
-    ['AI 사용량', us.blocked ? '다 씀' : (Math.max(p5 ?? 0, p7 ?? 0) || (p5 ?? '-')), us.blocked ? '' : '%', us.blocked ? `${us.until}에 풀림` : `${(p7 ?? 0) >= (p5 ?? 0) ? '7일' : '5시간'} 기준 · 5시간 ${p5 ?? '-'}% · 7일 ${p7 ?? '-'}%`,
-      us.blocked ? 'bad' : ((p5 ?? 0) >= 90 || (p7 ?? 0) >= 85 ? 'warn' : 'ok'), 'work'],
-    // 값은 숫자 + 작은 단위(좁은 화면에서 '11시간 20분'이 칸 밖으로 잘리던 것 — 2026-10-22 사장님)
-    ['아낀 시간', svH ? Math.round(svH / 3600) : '-', svH ? '시간' : '', svH || svA.secs ? `AI 비용 $${(svA.cost || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} 아낌` : '아직 기록이 없어요', svH || svA.secs ? 'ok' : '', 'savings'],
+    ['할 일', count('issues', issues.length), '건', missingIssues ? '조회 실패' : `긴급 ${urgent} · 미룸 ${snoozed.length}`, urgent ? 'bad' : '', 'todo', 'all'],
+    ['선택·승인', unknownChoice ? '—' : count('issues', needChoice), '건', unknownChoice ? '승인 자료 일부 누락' : '결정을 기다리는 카드', needChoice || unknownChoice ? 'warn' : '', 'todo', unknownChoice ? 'all' : 'tap'],
+    ['내 답변 대기', window.barunTasksData ? taskWait : count('tasks', taskWait), '건', '맡긴 일에서 확인', taskWait ? 'run' : '', 'tasks'],
+    ['최근 실행 실패', count('jobs', fails24.length), '회', `24시간 기준 · 현재 ${failNow}건`, failNow ? 'bad' : '', 'work'],
   ];
   const sg = $('stats'); sg.textContent = '';
-  for (const [k, v, u, d, cls, go] of ST) {
+  for (const [k, v, u, d, cls, go, filter] of ST) {
     const b = el('button', 'stat ' + cls); b.type = 'button'; b.dataset.goto = go;
+    if (filter) b.dataset.filter = filter;
     const vv = el('div', 'v', String(v)); if (u && typeof v === 'number') vv.append(el('small', null, u));
     b.append(el('div', 'k', k), vv, el('div', 'd', d)); b.setAttribute('aria-label', `${k} ${v}${u}, ${d}`); sg.append(b);
   }
@@ -1848,85 +2220,7 @@ function render(s) {
     b.append(el('span', 'dot ' + c), el('span', 'k', k), el('span', 'v', v)); b.title = v; li.append(b); sys.append(li);
   }
 
-  // 한눈에 '내 차례' — 급한 것·버튼 한 번이면 끝나는 것 먼저 6개, 버튼까지
-  const order = { urgent: 0, critical: 0, todo: 1, high: 1, info: 2 };
-  const oneTap = (i) => i.approval || (i.choices || []).length;
-  const sorted = [...issues].sort((a, b) => (order[a.severity] ?? 3) - (order[b.severity] ?? 3) || (oneTap(b) ? 1 : 0) - (oneTap(a) ? 1 : 0));
-  const pv = $('todo-preview'); pv.textContent = '';
-  const mn = $('mine-n'); mn.hidden = !issues.length; mn.textContent = `${issues.length}건`; mn.className = 'badge ' + (urgent ? 'bad' : 'warn');
-  if (!issues.length) pv.append(el('li', 'empty', '지금 확인할 일이 없어요'));
-  sorted.slice(0, 6).forEach((i) => {
-    const li = el('li'); const [sl, sc] = SV[i.severity] || ['', ''];
-    li.append(el('span', 'sv ' + (oneTap(i) && sc !== 'bad' ? 'run' : sc)));
-    const body = el('div'); const t = el('button', 'mt', clean(i.title).replace(/\s*[—–-]\s*$/, '')); t.type = 'button'; t.dataset.goto = 'todo'; t.dataset.focus = 'todo-' + i.key;
-    body.append(t, el('div', 'mm', [sl, dom[i.domain] || i.domain, i.last ? relDay(i.last, s.now) : '', i.todo].filter(Boolean).join(' · ')));
-    const a = el('div', 'ma');
-    const B = (lab, ac, cls, idx) => { const b = el('button', 'btn xs ' + cls, lab); b.type = 'button'; b.dataset.act = ac; b.dataset.key = i.key; if (idx != null) b.dataset.idx = idx; a.append(b); };
-    if (i.approval) { B('승인', 'approve', 'primary'); B('거절', 'reject', 'ghost'); }
-    else if ((i.choices || []).length) (i.choices || []).slice(0, 3).forEach((c, k) => B(c.length > 14 ? c.slice(0, 13) + '…' : c, 'choose', k ? 'ghost' : 'primary', k));
-    else if (i.key !== 'login-needed') B('처리했어요', 'done', 'primary');
-    li.append(body, a); pv.append(li);
-  });
-  if (issues.length > 6) { const li = el('li'); li.style.display = 'block'; const b = el('button', 'more-link', `${issues.length - 6}건 더 보기 ›`); b.type = 'button'; b.dataset.goto = 'todo'; b.style.marginLeft = '0'; li.append(b); pv.append(li); }
-
-  // 할 일 — 급한 것·승인 먼저, 버튼은 한 줄(주 행동 하나 + 보조)
-  const tl = $('todo-list'); tl.textContent = '';
-  if (!issues.length) tl.append(el('div', 'empty', '열린 할 일 없음' + (snoozed.length ? ` · 미룬 일 ${snoozed.length}건` : '')));
-  // 묶어 보기(2026-10-22 사장님 "더 편하게"): 버튼 한 번으로 끝나는 것 · 3일 넘게 그대로인 것 — 오래된 건 한꺼번에 정리
-  const oldOne = (i) => i.last && (Date.parse(s.now) - Date.parse(i.last)) > 72 * 3600e3;
-  const FIL = [['all', '전체', () => true], ['tap', '버튼 한 번', oneTap], ['old', '3일 넘음', oldOne], ['snz', '미룸', () => true]];
-  const fbar = el('div', 'todo-fil');
-  // 2026-11-06: 고른 묶음의 마지막 카드를 처리하면 칩이 사라지고 목록이 빈 채로 남았음 → 0건이면 전체로(칩을 그리기 전에)
-  { const f = FIL.find((x) => x[0] === todoFilter); if (!f || (todoFilter === 'snz' ? snoozed : issues).filter(f[2]).length === 0) todoFilter = 'all'; }
-  for (const [k, lab, fn] of FIL) {
-    const n = (k === 'snz' ? snoozed : issues).filter(fn).length; if (k !== 'all' && !n) continue;
-    const b = el('button', 'chipbtn' + (todoFilter === k ? ' on' : ''), `${lab} ${n}`); b.type = 'button'; b.setAttribute('aria-pressed', String(todoFilter === k));
-    b.onclick = () => { todoFilter = k; render(s); }; fbar.append(b);
-  }
-  const shown = todoFilter === 'snz' ? snoozed : sorted.filter((FIL.find((f) => f[0] === todoFilter) || FIL[0])[2]);
-  if (todoFilter === 'old' && shown.length) {
-    const bulk = el('button', 'btn sm weak', `${shown.length}건 모두 처리`); bulk.type = 'button';
-    bulk.onclick = async () => {
-      if (!confirm(`${shown.length}건을 모두 닫을까요? 남길 카드는 먼저 '보는 중'으로 바꿔 주세요.`)) return;
-      bulk.disabled = true;
-      let closed = 0;
-      for (const i of shown) { try { const r = await apiFetch('/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'done', key: i.key, note: '현황판에서 오래된 카드 한꺼번에 정리' }) }); const j = await r.json(); if (r.ok && j.ok) closed++; } catch (e) { /* 실패 건은 그대로 유지 */ } }
-      toast(`${closed}건 처리${closed < shown.length ? ` · ${shown.length - closed}건은 다시 확인해 주세요` : ''}`); todoFilter = 'all'; tick();
-    };
-    fbar.append(bulk);
-  }
-  if (issues.length || snoozed.length) tl.append(fbar);
-  for (const i of shown) {
-    const it = el('div', 'todo' + (openTodos.has(i.key) ? ' open' : '')); it.id = 'todo-' + i.key;
-    const [sl, sc] = SV[i.severity] || [i.severity || '', ''];
-    const meta = el('div', 'meta'); meta.append(chip(sl, sc));
-    if (i.approval) meta.append(chip('승인 필요'));             // 색은 급한 정도(맨 앞 칩)에만 — 종류 칩은 회색
-    if ((i.choices || []).length) meta.append(chip('골라 주세요'));
-    if (i.state === 'ack') meta.append(chip('보는 중'));
-    if (i.state === 'snoozed') meta.append(chip(`미룸${i.snooze_until ? ' · ' + relDay(i.snooze_until, s.now) + '까지' : ''}`));
-    if (oldOne(i)) meta.append(chip(`${Math.floor((Date.parse(s.now) - Date.parse(i.last)) / 864e5)}일째`, 'warn'));
-    meta.append(el('span', null, [dom[i.domain] || i.domain, i.last ? relDay(i.last, s.now) : ''].filter(Boolean).join(' · ')));
-    const t = el('div', 't', clean(i.title)); t.tabIndex = 0; t.setAttribute('role', 'button'); t.setAttribute('aria-expanded', String(openTodos.has(i.key)));
-    const toggle = () => { it.classList.toggle('open'); openTodos[it.classList.contains('open') ? 'add' : 'delete'](i.key); t.setAttribute('aria-expanded', String(it.classList.contains('open'))); };
-    t.onclick = toggle; t.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } };
-    it.append(meta, t);
-    const content = i.presentation || { action: i.todo, facts: [], effects: [] };
-    if (content.action) it.append(el('div', 'what', '할 일 · ' + tidy(content.action.replace(/\*\*/g, ''))));
-    // 근거는 두 줄까지 보이고 나머지는 제목을 눌러 펼침(2026-11-12 리뉴얼 — 카드 25장이 8,700px이던 것)
-    if (content.facts?.length) { const facts = el('ul', 'card-facts'); content.facts.forEach(x => facts.append(el('li', null, tidy(x)))); it.append(facts);
-      if (content.facts.length > 2) { const mo = el('button', 'more-link facts-more', `근거 ${content.facts.length - 2}줄 더 보기`); mo.type = 'button'; mo.onclick = toggle; it.append(mo); } }
-    if (content.effects?.length) it.append(el('p', 'small effects', tidy(content.effects.join('\n'))));
-    if (i.body) { const d = el('details'); d.append(el('summary', null, '전체 근거 보기'), el('pre', null, i.body)); it.append(d); }
-    const bs = el('div', 'btns');
-    const B = (lab, a, cls) => { const b = el('button', 'btn sm ' + (cls || ''), lab); b.type = 'button'; b.dataset.act = a; b.dataset.key = i.key; bs.append(b); };
-    if (i.approval) { B('승인', 'approve', 'primary'); B('거절', 'reject', 'danger'); }
-    (i.choices || []).forEach((c, k) => { const b = el('button', 'btn sm ' + (k ? 'weak' : 'primary'), c); b.type = 'button'; b.dataset.act = 'choose'; b.dataset.key = i.key; b.dataset.idx = k; bs.append(b); });
-    if (i.key !== 'login-needed') B('처리했어요', 'done', i.approval || (i.choices || []).length ? 'ghost' : 'primary');   // 로그인 카드는 사이트별로 로그인되면 저절로 줄어듦(notify/logins)
-    // 로그인 카드: 사이트 줄마다 '로그인했어요' — 자동 확인되는 곳은 확인 후, 확인 길이 없는 곳은 바로 지움(notify/logins.confirm)
-    else (i.sites || []).forEach((st) => { const b = el('button', 'btn sm weak', `${st.replace(/\s*\(.*\)$/, '').slice(0, 16)} 로그인했어요`); b.type = 'button'; b.title = st; b.dataset.act = 'login_ok'; b.dataset.key = st; bs.append(b); });
-    B('보는 중', 'ack', 'ghost'); B('내일 아침 다시', 'snooze', 'ghost');
-    it.append(bs); tl.append(it);
-  }
+  renderIssues(s);
 
   // 일 보드 (core/items.py)
   const hmm = (x) => x ? x.slice(5, 16).replace('T', ' ') : '';
@@ -2129,7 +2423,7 @@ async function tick() {
     if (!r.ok) throw new Error('자료를 불러오지 못했어요');
     const fresh = await r.json(); render(fresh); window.barunHealth?.(fresh);
   } catch (e) {
-    $('connection-notice').hidden = false; $('connection-notice').textContent = '연결을 다시 잡는 중이에요. 그동안 마지막으로 불러온 내용을 보여 드려요';
+    $('connection-notice').hidden = false; $('connection-notice').textContent = '연결이 끊겼어요. 화면의 정보가 최신 상태가 아닐 수 있어요.';
     $('updated').textContent = '불러오기 실패 · ' + e.message; $('updated').className = 'upd err';
   } finally { busyTick = false; }
 }
@@ -2151,12 +2445,12 @@ probe().then((ok) => {
 // 디스코드 #할-일 카드의 링크('#todo-<카드 key>', notify/discord.card_url) → 할 일 탭에서 그 카드를 펼쳐 보여 줌.
 // 첫 자료가 아직 안 왔으면(로그인 창 포함 — 10분까지) 기다리고, 묶음·미룸에 가려졌으면 전체 → 미룸 순으로 바꿔 가며 찾는다(2026-11-06 '링크가 이상하잖아').
 function openTodoCard(key, tries = 0, waited = 0) {
-  if (!tries && !waited) showTab('todo', false);
+  if (!tries && !waited) { $('issue-search').value = ''; showTab('todo', false); }
   openTodos.add(key);
   const id = 'todo-' + key;
   if (!lastState) { if (waited < 1200) setTimeout(() => openTodoCard(key, 0, waited + 1), 500); return; }
   if (!$(id)) { todoFilter = (todoFilter === 'all' && tries > 2) ? 'snz' : 'all'; render(lastState); }
-  if ($(id)) { showTab('todo', false); $(id).classList.add('open'); focusEl(id); return; }
+  if ($(id)) { showTab('todo', false); $(id).classList.add('open'); $(id).querySelector('.t')?.setAttribute('aria-expanded', 'true'); focusEl(id); return; }
   if (tries < 8) setTimeout(() => openTodoCard(key, tries + 1, waited), 300);
   else { todoFilter = 'all'; render(lastState); toast('이 카드는 이미 처리돼 할 일 목록에 없어요'); }
 }
@@ -2172,26 +2466,27 @@ window.addEventListener('hashchange', route); route();
 // 주소의 #화면 이름이 같은 id를 가진 요소(#health = 위 막대 상태 단추)를 브라우저가 열 때 골라 초점을 줘 파란 테두리가 남던 것(2026-11-13) — 화면 이름은 요소 고르기가 아님
 window.addEventListener('load', () => { const a = document.activeElement, h = location.hash.slice(1).split('?')[0]; if (a && h && a.id === h) a.blur(); });
 </script>
-<script src="office.js?v=f02367fa4d"></script>
-<script src="activity.js?v=f02367fa4d"></script>
-<script src="data.js?v=f02367fa4d"></script>
-<script src="sourcing.js?v=f02367fa4d"></script>
-<script src="automation.js?v=f02367fa4d"></script>
-<script src="paths.js?v=f02367fa4d"></script>
-<script src="flow.js?v=f02367fa4d"></script>
-<script src="catalog.js?v=f02367fa4d"></script>
-<script src="asks.js?v=f02367fa4d"></script>
-<script src="vat.js?v=f02367fa4d"></script>
-<script src="payedit.js?v=f02367fa4d"></script>
-<script src="pay.js?v=f02367fa4d"></script>
-<script src="settings.js?v=f02367fa4d"></script>
-<script src="switches.js?v=f02367fa4d"></script>
-<script src="sms.js?v=f02367fa4d"></script>
-<script src="agents.js?v=f02367fa4d"></script>
-<script src="tasks.js?v=f02367fa4d"></script>
-<script src="reports.js?v=f02367fa4d"></script>
-<script src="health.js?v=f02367fa4d"></script>
-<script src="whatsnew.js?v=f02367fa4d"></script>
-<script src="motion.js?v=f02367fa4d"></script>
+<script src="office.js?v=4afd8450f8"></script>
+<script src="activity.js?v=4afd8450f8"></script>
+<script src="data.js?v=4afd8450f8"></script>
+<script src="sourcing.js?v=4afd8450f8"></script>
+<script src="automation.js?v=4afd8450f8"></script>
+<script src="paths.js?v=4afd8450f8"></script>
+<script src="flow.js?v=4afd8450f8"></script>
+<script src="catalog.js?v=4afd8450f8"></script>
+<script src="asks.js?v=4afd8450f8"></script>
+<script src="vat.js?v=4afd8450f8"></script>
+<script src="payedit.js?v=4afd8450f8"></script>
+<script src="pay.js?v=4afd8450f8"></script>
+<script src="settings.js?v=4afd8450f8"></script>
+<script src="switches.js?v=4afd8450f8"></script>
+<script src="sms.js?v=4afd8450f8"></script>
+<script src="agents.js?v=4afd8450f8"></script>
+<script src="tasks.js?v=4afd8450f8"></script>
+<script src="reports.js?v=4afd8450f8"></script>
+<script src="health.js?v=4afd8450f8"></script>
+<script src="updates.js?v=4afd8450f8"></script>
+<script src="whatsnew.js?v=4afd8450f8"></script>
+<script src="motion.js?v=4afd8450f8"></script>
 </body>
 </html>

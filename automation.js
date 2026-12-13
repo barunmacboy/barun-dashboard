@@ -1,6 +1,7 @@
 // 자동화율 화면 — 완전 자동화 목표(사람 손 2% 미만)까지 어디쯤인지: 큰 숫자 → 흐름 띠(단계별 수준) → 단계 자세히 → 추이 → 로드맵·다음 할 일 → 새로 찾은 여지
 // (2026-10-22 사장님: "파이프라인을 작업 단위로 쪼개 자동화 단계와 전체 자동화율을 한눈에"). 읽기: GET /api/automation(autoimprove/pipeline.py).
 // '자동 구매' 영역(구매처별 켜짐·멈춤·한도·최근 결제 — GET /api/autobuy, [멈춤]/[다시 켜기]만 쓰기)은 dashboard/autobuy.py.
+// '구매처별 자동 구매' 칸(구매처마다 자동/주문·막는 이유·모두 자동이면 오르는 %p·할 일)은 /api/automation의 buy_shops(barun/views/buy_auto).
 // 원본은 config/pipeline.toml — 화면은 보여 주기만. 자리: index.html에 미리 있는 화면(#p-…)을 채운다(보임·숨김은 'barun:page' 이벤트).
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -109,6 +110,11 @@
       .ab-why { margin-top: 2px; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
       .ab-shop .sub { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
       #ab-other { margin-top: 8px; }
+      #au-buy-lead { margin: 0; font-size: 14px; color: var(--sub); }
+      .au-buy-wrap { overflow-x: auto; margin-top: 8px; }
+      #au-buy { min-width: 600px; }
+      #au-buy td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+      #au-buy .who { display: block; font-size: 12px; color: var(--muted); }
       @media (max-width: 900px) { .au-phases { grid-template-columns: minmax(0, 1fr); } }
       @media (max-width: 720px) { #au-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } #au-stats .stat:last-child:nth-child(odd) { grid-column: 1 / -1; } }`;
     document.head.append(css);
@@ -120,6 +126,8 @@
       <div class="card" id="ab-card"><div class="card-h"><h2>자동 구매</h2><span class="desc" id="ab-d">구매처별 한도와 최근 결제예요. 멈춘 구매처는 결제하지 않아요.</span></div>
         <p id="ab-lead">불러오는 중…</p><p id="ab-note" hidden></p><div class="ab-shops" id="ab-shops"></div>
         <div class="sub muted small" id="ab-other"></div></div>
+      <div class="card" id="au-buy-card"><div class="card-h"><h2>구매처별 자동 구매</h2><span class="desc">최근 7일 해외구매 주문을 구매처마다 나눴어요. 막는 이유를 풀면 오르는 자동화율이에요.</span></div>
+        <p id="au-buy-lead"></p><div class="au-buy-wrap"><table id="au-buy"></table></div></div>
       <div class="card"><div class="card-h"><h2 id="au-flow-h">업무 흐름</h2><span class="desc">숫자는 최근 7일 동안 그 단계를 사람 손 없이 지난 비율이에요. 누르면 잰 방법이 보여요.</span></div>
         <div class="au-leg" id="au-leg"></div><p class="au-hint" id="au-hint" hidden>옆으로 밀면 단계가 더 있어요</p>
         <div class="au-flow-wrap" id="au-flow-wrap"><div class="au-flow" id="au-flow" role="group" aria-label="주문 흐름 단계"></div></div>
@@ -242,6 +250,7 @@
       }
       ps.append(c);
     }
+    buyShops(d.buy_shops || {}, d.days);
     const uc = $('au-cards'); uc.innerHTML = '';
     const cr = Object.entries(d.cards_by_role).sort((a, b) => b[1] - a[1]);
     if (!cr.length) empty(uc, '최근 7일 동안 사람에게 넘긴 카드가 없어요.');
@@ -253,6 +262,27 @@
       const x = idea(i.text);
       ui.append(li(x.line, [(i.at || '').slice(5, 16).replace('T', ' ').replace('-', '/'), i.by || ''].filter(Boolean).join(' · '), sn[i.stage] || '공통', '', x.raw));
     }
+  }
+
+  // 구매처별 자동 구매(2026-12-04) — /api/automation의 buy_shops(barun/views/buy_auto): 구매처마다 자동/주문·막는 이유·모두 자동이면 오르는 %p·할 일
+  function buyShops(b, days) {
+    const lead = $('au-buy-lead'), tb = $('au-buy'); tb.innerHTML = '';
+    $('au-buy-card').hidden = !b.shops;          // 서버가 아직 옛 코드(buy_shops 없음)면 칸을 숨김
+    const rows = (b.shops || []);
+    if (!rows.length) { lead.textContent = b.error ? `구매처별 자료를 읽지 못했어요(${b.error}).` : `최근 ${days}일 해외구매 주문이 없어요.`; return; }
+    const rs = Object.entries(b.reasons || {}).map(([k, v]) => `${k} ${v}`).join(' · ');
+    lead.textContent = `최근 ${days}일 해외구매 ${b.n}건 중 AI가 사고 결제한 주문은 ${b.auto}건이에요.` + (rs ? ` 막는 이유: ${rs}.` : '');
+    const head = E('tr'); for (const t of ['구매처', '자동/주문', '막는 이유', '모두 자동이면', '할 일']) head.append(E('th', null, t));
+    const thead = E('thead'); thead.append(head); const body = E('tbody');
+    for (const r of rows) {
+      const tr = E('tr'); const nm = shopName(r.shop) !== r.shop ? shopName(r.shop) : r.name;
+      const why = Object.entries(r.reasons || {}).sort((a, x) => x[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(' · ') + (r.also_gate ? ` (관문도 ${r.also_gate})` : '');
+      const fix = E('td'); if (r.fix) { fix.append(document.createTextNode(r.fix)); fix.append(E('span', 'who', r.who || '')); }
+      tr.append(E('td', null, nm || '구매처 미정'), E('td', 'n', `${r.auto}/${r.n}`), E('td', null, why || '모두 자동'),
+        E('td', 'n', r.gain ? `+${r.gain_pp}%p(${r.gain}건)` : '—'), fix);
+      body.append(tr);
+    }
+    tb.append(thead, body);
   }
 
   // 자동 구매 — GET /api/autobuy(dashboard/autobuy.py), 멈춤·다시 켜기 POST /api/action {action:'autobuy_pause'|'autobuy_resume', key:구매처}

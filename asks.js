@@ -14,6 +14,7 @@
   const LIMIT = 10;
   let timer = 0, busy = false, loaded = false, lastD = null, doneOpen = false;
   const more = {};
+  const expanded = new Set();
   const safeUrl = (u) => (/^https?:\/\//i.test(String(u || '')) ? String(u) : '');   // 2026-11-06: 글 주소는 http(s)만 — javascript: 링크 막기
 
   function install() {
@@ -46,7 +47,7 @@
     sec.innerHTML = `
       <div class="card hero"><h2 id="ak-title">불러오는 중</h2><p class="lead" id="ak-lead"></p><div class="stats" id="ak-stats"></div></div>
       <div class="card"><div class="card-h"><h2>답이 온 문의</h2><span class="desc">답을 보고 조치까지 끝냈으면 [끝냈어요]를 눌러 주세요</span></div><div id="ak-new"></div></div>
-      <div class="card"><div class="card-h"><h2>답을 기다리는 문의</h2><span class="desc">마지막으로 물은 때부터 센 시간이에요. 오래된 것부터, 2일 넘으면 주황·4일 넘으면 빨강</span></div><div id="ak-wait"></div></div>
+      <div class="card"><div class="card-h"><h2>답을 기다리는 문의</h2><span class="desc">마지막 문의 기준 · 오래된 순</span></div><div id="ak-wait"></div></div>
       <div class="card"><div class="card-h"><h2>최근 끝난 문의</h2><span class="act"><button class="btn sm ghost" type="button" id="ak-done-t" aria-expanded="false" aria-controls="ak-done">보기</button></span><span class="desc">지난 14일</span></div><div id="ak-done" hidden></div></div>`;
     $('ak-done-t').onclick = () => { doneOpen = !doneOpen; if (lastD) render(lastD); };
     document.addEventListener('barun:page', (e) => { if (e.detail === 'asks') { load(); start(); } else stop(); });
@@ -114,9 +115,15 @@
       const a = E('div', 'ak-a'); if (r.state !== '기다림') a.append(ic('chat')); a.append(document.createTextNode(text)); body.append(a);
       // 긴 답은 4줄까지만 — 펼치기
       if (text.length > 180 || text.split('\n').length > 4) {
-        a.classList.add('clip');
-        const t = E('button', 'more-link', '펼치기'); t.type = 'button'; t.setAttribute('aria-expanded', 'false');
-        t.onclick = () => { const open = a.classList.toggle('clip'); t.textContent = open ? '펼치기' : '접기'; t.setAttribute('aria-expanded', String(!open)); };
+        const t = E('button', 'more-link'); t.type = 'button';
+        const sync = () => {
+          const open = expanded.has(r.id);
+          a.classList.toggle('clip', !open);
+          t.textContent = open ? '접기' : '답변 전체 보기';
+          t.setAttribute('aria-expanded', String(open));
+        };
+        t.onclick = () => { expanded.has(r.id) ? expanded.delete(r.id) : expanded.add(r.id); sync(); };
+        sync();
         body.append(t);
       }
     }
@@ -140,7 +147,26 @@
     }
   };
 
+  function brief(d) {
+    const box = $('reply-brief'); if (!box) return;
+    const counts = E('div', 'reply-counts');
+    for (const [title, n, id] of [['답변 도착', d.answered.length, 'ak-new'], ['답변 대기', d.waiting.length, 'ak-wait'], ['이틀 이상', d.overdue.length, 'ak-wait']]) {
+      const b = E('button', n && id === 'ak-wait' && title === '이틀 이상' ? 'pending' : '', title);
+      b.type = 'button'; b.dataset.goto = 'asks:' + id;
+      b.append(E('strong', '', n + '건')); counts.append(b);
+    }
+    box.replaceChildren(counts);
+    const latest = d.answered[0] || [...d.waiting].sort((a, b) => b.age - a.age)[0];
+    if (!latest) return;
+    const line = E('button', 'reply-line'); line.type = 'button';
+    line.dataset.goto = d.answered.length ? 'asks:ak-new' : 'asks:ak-wait';
+    line.append(E('b', '', [siteName(latest.site), tidy(latest.title || latest.no)].filter(Boolean).join(' · ')));
+    const cue = d.answered.length ? tidy(latest.answer) || '답변 보기 ›' : ageTxt(latest) + ' 대기 중';
+    line.append(E('span', 'reason', cue)); box.append(line);
+  }
+
   function render(d) {
+    brief(d);
     lastD = d;
     const nNew = d.answered.length, nWait = d.waiting.length, nOver = d.overdue.length;
     if (window.barunBadge) window.barunBadge('asks', nNew);   // 메뉴 숫자(답 옴)
@@ -149,7 +175,7 @@
     const st = $('ak-stats'); st.innerHTML = '';
     st.append(stat('답 옴', String(nNew), '확인할 문의', nNew ? 'run' : ''), stat('답 기다림', String(nWait), bySite(d.by_site)),
       stat('2일 넘음', String(nOver), '다시 물어볼지 보기', nOver ? 'warn' : ''), stat('최근 끝남', String(d.done.length), '지난 14일', ''));
-    fill('ak-new', d.answered, '새로 답이 온 문의가 없어요. 답이 오면 여기에 먼저 보여요.');
+    fill('ak-new', d.answered, '새 답변이 없어요.');
     fill('ak-wait', [...d.waiting].sort((a, b) => b.age - a.age), '답을 기다리는 문의가 없어요.');
     const dt = $('ak-done-t'), dl = $('ak-done');
     dt.textContent = doneOpen ? '접기' : d.done.length ? `${d.done.length}건 보기` : '보기'; dt.setAttribute('aria-expanded', String(doneOpen)); dt.hidden = !d.done.length;
@@ -166,6 +192,7 @@
       render(await r.json()); loaded = true;
     } catch (e) {
       if (e.message === '로그인 필요') return;
+      if ($('reply-brief')) $('reply-brief').textContent = '문의 내역을 불러오지 못했어요. 잠시 후 다시 확인할게요.';
       $('ak-lead').textContent = `보낸 문의를 읽지 못했어요(${e.message}). 잠시 뒤 다시 읽어요.` + (loaded ? ' 아래는 마지막으로 읽은 목록이에요.' : '');
       if (!loaded) $('ak-title').textContent = '문의 목록을 읽지 못했어요';
     } finally { busy = false; }

@@ -985,7 +985,13 @@
       });
       if (!c.ack) B('보는 중으로 표시', 'ack', 'ghost');
       if (c.state !== 'snoozed') B('내일 아침으로 미루기', 'snooze', 'ghost', null, true);
-    } else acts.append(E('span', 'small muted', '이 카드는 디스코드 스레드에서 답해 주세요.'));
+    } else if (/^https?:/.test(c.ref || '')) acts.append(E('span', 'small muted', '이 카드는 디스코드 스레드에서 답해 주세요.'));
+    else {   // 2026-12-11: 디스코드 글이 없는 카드(자가개선 제안 등)에 '스레드에서 답해 주세요'만 떠 갈 곳이 없었음 — 여기서 바로 맡김
+      acts.append(E('span', 'small muted', '디스코드 글이 없는 카드예요 — 시킬 일은 에이전트에게 맡겨 주세요.'));
+      const g = E('button', 'btn sm primary', '에이전트에게 맡기기'); g.type = 'button';
+      g.onclick = () => { closeDr(); assign(`${noE(c.title)}${c.key ? ` (${c.key})` : ''} — `); };
+      acts.append(g);
+    }
     if (/^https?:/.test(c.ref || '')) { const a = E('a', 'btn sm ghost', '디스코드에서 열기'); a.append(ic('external')); a.href = c.ref; a.target = '_blank'; a.rel = 'noopener'; acts.append(a); }
     body.append(acts, out);
     if (c.body) body.append(sect('내용', E('pre', 'fl-pre', noE(c.body))));

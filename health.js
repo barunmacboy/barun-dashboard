@@ -1,9 +1,9 @@
-/* 운영 건강 화면: 장애, 복구 검증, 자료 신선도와 확인 범위를 한곳에 보여 준다. */
+/* 시스템 상태 화면: 장애, 복구 검증, 자료 신선도와 확인 범위를 한곳에 보여 준다. */
 (() => {
   const $ = id => document.getElementById(id);
   const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const go = (text, page) => { const b = node('button', 'btn sm', text); b.type = 'button'; b.onclick = () => window.showTab(page); return b; };
-  const names = { jobs: '자동 작업', heartbeats: '진행 신호', hub: '감시 허브', worklog: '작업 일지', events: '알림', git: '변경 기록', backup: '백업', tasks: '맡긴 일', improve: '개선 기록', issues: '할 일', board: '일 보드', barund: '실행 대기열', usage: '사용량', savings: '절감 효과', operations: '운영 건강', status_md: '운영 메모', invoices: '인보이스', team: '담당자', approvals: '승인 대기' };
+  const names = { jobs: '자동 작업', heartbeats: '진행 신호', hub: '감시 허브', worklog: '작업 일지', events: '알림', git: '변경 기록', backup: '백업', tasks: '맡긴 일', improve: '개선 기록', issues: '할 일', board: '일 보드', barund: '실행 대기열', usage: '사용량', savings: '절감 효과', operations: '시스템 상태', status_md: '운영 메모', invoices: '인보이스', team: '담당자', approvals: '승인 대기' };
   // 2026-11-12 리뉴얼: 이 화면 전용 모양 — 공용 토큰만. 정상 줄은 접어 한 줄로, 문제 있는 줄만 펼쳐 보인다.
   (() => {
     const st = document.createElement('style');
@@ -57,8 +57,8 @@
     const at = iso => !iso ? '' : String(iso).slice(0, 10) === today ? String(iso).slice(11, 16) : when(iso);   // 오늘이면 시각만
     const failed = Object.entries(s.sections || {}).filter(([, v]) => v.state !== 'ok');
     const notice = $('connection-notice');
-    if (notice) { notice.hidden = !failed.length; notice.textContent = failed.length ? `${failed.map(([k]) => names[k] || k).join(', ')} 자료를 다시 읽는 중이에요. 그동안은 마지막으로 읽은 값을 보여 드려요.` : ''; }
-    if (failed.length) { const hp = $('health'); hp.className = 'health warn'; hp.querySelector('.htxt').textContent = '자료 확인 중'; }
+    if (notice) { notice.hidden = !failed.length; notice.textContent = failed.length ? `${failed.map(([k]) => names[k] || k).join(', ')} 자료를 불러오지 못했어요. 이전 기록이 있으면 그 값을 표시해요.` : ''; }
+    if (failed.length) { const hp = $('health'); hp.className = 'health warn'; hp.querySelector('.htxt').textContent = '일부 자료 누락'; hp.setAttribute('aria-label', '전체 상태 · 일부 자료 누락'); }
     const nOpen = incidents.filter(x => ['open', 'held'].includes(x.state)).length;
     const nVerify = incidents.filter(x => x.state === 'verifying').length;
     const nStuck = incidents.filter(x => x.state === 'stuck').length;
@@ -70,7 +70,7 @@
     const brief = $('health-preview');
     if (brief) {
       const head = node('div', 'card-h');
-      head.append(node('h2', '', '운영 건강'));
+      head.append(node('h2', '', '시스템 상태'));
       if (incidents.length) head.append(node('span', 'badge ' + (nStuck ? 'bad' : 'warn'), `열린 문제 ${incidents.length}`));
       const more = node('button', 'more-link', '자세히 ›'); more.type = 'button'; more.dataset.goto = 'health'; head.append(more);
       const lead = incidents.length

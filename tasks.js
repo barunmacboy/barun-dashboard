@@ -48,7 +48,12 @@
     page.append(sec);
     document.addEventListener('barun:page', (e) => { if (e.detail === 'home' || e.detail === 'tasks') load(); });
     load();
-    timer = setInterval(() => { if (!document.hidden) load(); }, 10000);   // 그림·홈 둘 다 쓰므로 탭과 관계없이
+    let ticks = 0;
+    const visible = () => !$('p-home').hidden || !$('p-tasks').hidden || document.querySelector('#p-office:not([hidden])');
+    timer = setInterval(() => {
+      if (!document.hidden && (++ticks % 6 === 0 || visible())) load();
+    }, 10000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && visible()) load(); });
     return true;
   }
 
@@ -132,7 +137,7 @@
     const open = d.tasks.filter((t) => t.state !== 'done');
     const done = d.tasks.filter((t) => t.state === 'done');
     const ss = new Set(open.map((t) => t.state)); sameState = open.length > 1 && ss.size === 1 ? [...ss][0] : '';
-    if (!open.length) L.append(E('p', 'muted small', '지금 하거나 기다리는 일이 없어요. 맡기기 버튼이나 디스코드 #작업판으로 맡기면 여기에 보여요.'));
+    if (!open.length) L.append(E('p', 'muted small', '진행 중이거나 대기 중인 일이 없어요.'));
     for (const t of open) L.append(row(t));
     if (done.length) {
       const shown = showDone ? done : done.slice(0, 3);
@@ -154,6 +159,10 @@
       render(await r.json()); loaded = true;
     } catch (e) {
       const L = $('tk-list');
+      if (e.message !== '로그인 필요' && $('home-tasks')) {
+        $('htask-n').textContent = loaded ? '이전 기록' : '';
+        if (!loaded) $('home-tasks').replaceChildren(E('li', 'muted small', '맡긴 일을 불러오지 못했어요.'));
+      }
       if (!loaded && L && e.message !== '로그인 필요') { L.textContent = ''; L.append(E('p', 'muted small', `맡긴 일을 읽지 못했어요(${e.message}). 잠시 뒤 다시 읽어요.`)); }
     } finally { busy = false; }
   }
