@@ -183,7 +183,9 @@
     fill('ak-done', d.done, '지난 14일 동안 끝낸 문의가 없어요.');
   }
 
+  document.addEventListener('barun:login', load);
   async function load() {
+    if (document.getElementById('login')) return;
     if (busy) return; busy = true;
     // 2026-11-06: 서버가 503이면 제목이 '불러오는 중'에 영영 멈춰 있던 것 → 실패를 보이고, 전에 읽은 목록은 그대로 둠
     try {

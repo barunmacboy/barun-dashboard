@@ -1132,7 +1132,19 @@ select { -webkit-appearance: none; appearance: none; cursor: pointer; min-height
 #todo-list .todo .card-facts { line-height:1.6; }
 #p-home #upd-sec { padding:12px 18px; border:1px solid var(--line); }
 #p-home #upd-sec .upd-h { font-size:14px; }
-#p-home #upd-sec .upd-h h2 { font-size:14px; }
+#login { background:radial-gradient(ellipse at 85% 10%, #226475 0%, transparent 60%),linear-gradient(155deg,#102b46,#08253a); z-index:1000; }
+#login > .snowfield { width:min(940px,98%); inset:auto 0 0 auto; height:min(42vh,340px); opacity:.93; }
+@media(max-width:599px) {
+  #login { flex-direction:column; justify-content:flex-end; }
+  #login > .snowfield { position:relative; flex:0 1 235px; min-height:0; opacity:1; width:100%; margin-bottom:-24px; }
+  #login .box { flex:none; }
+}
+#login .box { box-shadow:0 25px 70px #03142244; max-height:100dvh; overflow:auto; padding:30px 28px calc(26px + env(safe-area-inset-bottom)); }
+#login .box::before { content:'바'; display:grid; place-items:center; width:40px; height:40px; border-radius:13px 13px 13px 3px; color:white; background:#143e55; box-shadow:0 3px 0 #65c3bc; font-weight:700; margin-bottom:17px; }
+#login .lg-field[hidden] { display:none; }
+#login .lg-field { display:block; font-size:14px; margin-top:14px; font-weight:600; }
+#login input { margin:6px 0 0; border:1px solid var(--line); color:var(--ink); }
+#login .lg-err:empty { min-height:0; margin:16px 0 0; }
 #p-home #upd-sec .upd-lead { font-size:14px; }
 @media(min-width:1101px) { .home-cols { grid-template-columns:minmax(0,1.55fr) minmax(330px,1fr); } }
 @media(max-width:1100px) { #reply-sec { order:2; } }
@@ -1327,9 +1339,9 @@ select { -webkit-appearance: none; appearance: none; cursor: pointer; min-height
   </form>
 </dialog>
 
-<script src="config.js?v=4afd8450f8"></script>
-<script src="transport.js?v=4afd8450f8"></script>
-<script src="navigation.js?v=4afd8450f8"></script>
+<script src="config.js?v=d4ff1f8347"></script>
+<script src="transport.js?v=d4ff1f8347"></script>
+<script src="navigation.js?v=d4ff1f8347"></script>
 <script>
 // 같은 화면을 두 곳에서 쓴다: 맥미니(tailnet)에서는 같은 주소, GitHub Pages에서는 config.js의 BARUN_API(맥미니 Funnel)로 + 사람별 토큰.
 const API = (window.BARUN_API || '').replace(/\/$/, '');
@@ -1340,7 +1352,10 @@ async function apiFetch(path, opts = {}) {
   const slow = API ? setTimeout(() => toast('주소창의 "로컬 네트워크 접근" 요청에서 [허용]을 눌러 주세요.'), 6000) : 0;
   let r;
   try { r = await window.BarunTransport.request(API + path, Object.assign({ cache: 'no-store' }, opts, { headers: h })); } finally { clearTimeout(slow); }
-  if (r.status === 401) { showLogin(); throw new Error('로그인 필요'); }
+  if (r.status === 401) {
+    if ((h.Authorization || '') === (TOKEN ? 'Bearer ' + TOKEN : '')) showLogin();
+    throw new Error('로그인 필요');
+  }
   return r;
 }
 window.barunFetch = apiFetch;
@@ -1348,18 +1363,36 @@ function showLogin() {
   if (document.getElementById('login')) return;
   // 2026-10-25: 아이디·암호로 들어가기(맞으면 서버가 이 기기용 토큰을 줌) — 예전 접근 토큰도 아래 링크로 그대로
   const w = document.createElement('div'); w.id = 'login'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-labelledby', 'login-h');
-  w.innerHTML = '<form class="box" id="login-f" autocomplete="on"><h3 id="login-h">바른청년 현황판</h3><p class="muted">이 기기는 30일 동안 로그인 유지</p>'
+  w.innerHTML = '<form class="box" id="login-f" autocomplete="on"><h3 id="login-h">바른청년 현황판</h3><p class="muted">이 기기에서 30일 동안 로그인을 유지해요.</p>'
     + '<input id="lg-id" name="username" autocomplete="username" aria-label="아이디" placeholder="아이디" autocapitalize="off" spellcheck="false">'
     + '<input id="lg-pw" name="password" type="password" autocomplete="current-password" aria-label="암호" placeholder="암호">'
     + '<input id="tok" type="password" autocomplete="off" aria-label="접근 토큰" placeholder="brn_…" hidden>'
     + '<p class="lg-err" id="lg-err" role="alert"></p><button class="btn primary" id="tok-ok" type="submit">들어가기</button>'
     + '<button class="lg-alt" id="lg-alt" type="button">접근 토큰으로 들어가기</button></form>';
+  const mountain = document.querySelector('.briefing .snowfield');
+  if (mountain) w.prepend(mountain.cloneNode(true));
+  const background = [...document.querySelectorAll('body > :not(script, style, [inert])')].filter(n => n instanceof HTMLElement);
+  background.forEach(n => { n.inert = true; });
   document.body.append(w);
   const $l = (id) => document.getElementById(id);
+  for (const [id, name] of [['lg-id', '아이디'], ['lg-pw', '암호'], ['tok', '접근 토큰']]) {
+    const input = $l(id);
+    const label = document.createElement('label');
+    label.htmlFor = id; label.className = 'lg-field'; label.textContent = name; label.hidden = input.hidden;
+    input.before(label); input.removeAttribute('placeholder');
+  }
   let useTok = false;
-  const done = (t) => { TOKEN = t; try { localStorage.setItem('barun.token', TOKEN); } catch (e) { /* 무시 */ } w.remove(); tick(); if (window.barunReloadTimeline) window.barunReloadTimeline(); };
+  const done = (t) => {
+    TOKEN = t;
+    try { localStorage.setItem('barun.token', TOKEN); } catch (e) { /* 무시 */ }
+    w.remove();
+    background.forEach(n => { n.inert = false; });
+    tick(); document.dispatchEvent(new Event('barun:login'));
+    if (window.barunReloadTimeline) window.barunReloadTimeline();
+  };
   $l('lg-alt').onclick = () => {
     useTok = !useTok; $l('tok').hidden = !useTok; $l('lg-id').hidden = $l('lg-pw').hidden = useTok;
+    w.querySelectorAll('.lg-field').forEach(label => { label.hidden = $l(label.htmlFor).hidden; });
     $l('lg-alt').textContent = useTok ? '아이디·암호로 들어가기' : '접근 토큰으로 들어가기'; $l('lg-err').textContent = ''; (useTok ? $l('tok') : $l('lg-id')).focus();
   };
   $l('login-f').addEventListener('submit', async (e) => {
@@ -1373,7 +1406,7 @@ function showLogin() {
       const j = await r.json().catch(() => ({}));
       if (j.ok && j.token) done(j.token); else { $l('lg-err').textContent = j.msg || '들어가지 못했어요.'; $l('lg-pw').select(); }
     } catch (err) { $l('lg-err').textContent = '서버에 연결되지 않아요. 잠시 뒤 다시 해 주세요.'; }
-    finally { $l('tok-ok').disabled = false; }
+    finally { if (w.isConnected) $l('tok-ok').disabled = false; }
   });
   $l('lg-id').focus();
 }
@@ -2417,13 +2450,24 @@ function render(s) {
 
 let busyTick = false;
 async function tick() {
-  if (busyTick) return; busyTick = true;
+  if (busyTick || $('login')) return; busyTick = true;
   try {
     const r = await apiFetch('/api/state');
     if (!r.ok) throw new Error('자료를 불러오지 못했어요');
     const fresh = await r.json(); render(fresh); window.barunHealth?.(fresh);
   } catch (e) {
-    $('connection-notice').hidden = false; $('connection-notice').textContent = '연결이 끊겼어요. 화면의 정보가 최신 상태가 아닐 수 있어요.';
+    if (e.message === '로그인 필요') {
+      $('connection-notice').hidden = true;
+      $('updated').textContent = '로그인 필요';
+      return;
+    }
+    $('connection-notice').hidden = false;
+    $('connection-notice').textContent = '현황을 갱신하지 못했어요. 다시 불러온 뒤 카드를 처리할 수 있어요.';
+    if (lastState && lastState.sections?.issues?.state !== 'unavailable') {
+      lastState.sections ||= {};
+      lastState.sections.issues = { ...lastState.sections.issues, state: 'stale' };
+      renderIssues(lastState);
+    }
     $('updated').textContent = '불러오기 실패 · ' + e.message; $('updated').className = 'upd err';
   } finally { busyTick = false; }
 }
@@ -2448,11 +2492,12 @@ function openTodoCard(key, tries = 0, waited = 0) {
   if (!tries && !waited) { $('issue-search').value = ''; showTab('todo', false); }
   openTodos.add(key);
   const id = 'todo-' + key;
+  if (lastState?.sections?.issues?.state === 'unavailable') { toast('할 일 목록을 읽지 못했어요. 새로고침 후 다시 확인해 주세요.'); return; }
   if (!lastState) { if (waited < 1200) setTimeout(() => openTodoCard(key, 0, waited + 1), 500); return; }
   if (!$(id)) { todoFilter = (todoFilter === 'all' && tries > 2) ? 'snz' : 'all'; render(lastState); }
   if ($(id)) { showTab('todo', false); $(id).classList.add('open'); $(id).querySelector('.t')?.setAttribute('aria-expanded', 'true'); focusEl(id); return; }
   if (tries < 8) setTimeout(() => openTodoCard(key, tries + 1, waited), 300);
-  else { todoFilter = 'all'; render(lastState); toast('이 카드는 이미 처리돼 할 일 목록에 없어요'); }
+  else { todoFilter = 'all'; render(lastState); toast('현재 목록에서 이 카드를 찾지 못했어요'); }
 }
 // 첫 화면: 주소의 #화면 → 마지막으로 본 화면 → 한눈에. '#ev-…'(타임라인에서 알림 기록으로 가는 고리)는 일지·알림으로.
 function route() {
@@ -2466,27 +2511,27 @@ window.addEventListener('hashchange', route); route();
 // 주소의 #화면 이름이 같은 id를 가진 요소(#health = 위 막대 상태 단추)를 브라우저가 열 때 골라 초점을 줘 파란 테두리가 남던 것(2026-11-13) — 화면 이름은 요소 고르기가 아님
 window.addEventListener('load', () => { const a = document.activeElement, h = location.hash.slice(1).split('?')[0]; if (a && h && a.id === h) a.blur(); });
 </script>
-<script src="office.js?v=4afd8450f8"></script>
-<script src="activity.js?v=4afd8450f8"></script>
-<script src="data.js?v=4afd8450f8"></script>
-<script src="sourcing.js?v=4afd8450f8"></script>
-<script src="automation.js?v=4afd8450f8"></script>
-<script src="paths.js?v=4afd8450f8"></script>
-<script src="flow.js?v=4afd8450f8"></script>
-<script src="catalog.js?v=4afd8450f8"></script>
-<script src="asks.js?v=4afd8450f8"></script>
-<script src="vat.js?v=4afd8450f8"></script>
-<script src="payedit.js?v=4afd8450f8"></script>
-<script src="pay.js?v=4afd8450f8"></script>
-<script src="settings.js?v=4afd8450f8"></script>
-<script src="switches.js?v=4afd8450f8"></script>
-<script src="sms.js?v=4afd8450f8"></script>
-<script src="agents.js?v=4afd8450f8"></script>
-<script src="tasks.js?v=4afd8450f8"></script>
-<script src="reports.js?v=4afd8450f8"></script>
-<script src="health.js?v=4afd8450f8"></script>
-<script src="updates.js?v=4afd8450f8"></script>
-<script src="whatsnew.js?v=4afd8450f8"></script>
-<script src="motion.js?v=4afd8450f8"></script>
+<script src="office.js?v=d4ff1f8347"></script>
+<script src="activity.js?v=d4ff1f8347"></script>
+<script src="data.js?v=d4ff1f8347"></script>
+<script src="sourcing.js?v=d4ff1f8347"></script>
+<script src="automation.js?v=d4ff1f8347"></script>
+<script src="paths.js?v=d4ff1f8347"></script>
+<script src="flow.js?v=d4ff1f8347"></script>
+<script src="catalog.js?v=d4ff1f8347"></script>
+<script src="asks.js?v=d4ff1f8347"></script>
+<script src="vat.js?v=d4ff1f8347"></script>
+<script src="payedit.js?v=d4ff1f8347"></script>
+<script src="pay.js?v=d4ff1f8347"></script>
+<script src="settings.js?v=d4ff1f8347"></script>
+<script src="switches.js?v=d4ff1f8347"></script>
+<script src="sms.js?v=d4ff1f8347"></script>
+<script src="agents.js?v=d4ff1f8347"></script>
+<script src="tasks.js?v=d4ff1f8347"></script>
+<script src="reports.js?v=d4ff1f8347"></script>
+<script src="health.js?v=d4ff1f8347"></script>
+<script src="updates.js?v=d4ff1f8347"></script>
+<script src="whatsnew.js?v=d4ff1f8347"></script>
+<script src="motion.js?v=d4ff1f8347"></script>
 </body>
 </html>

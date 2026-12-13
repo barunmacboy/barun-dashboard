@@ -150,7 +150,9 @@
     }
   }
 
+  document.addEventListener('barun:login', load);
   async function load() {
+    if (document.getElementById('login')) return;
     if (busy) return; busy = true;
     // 2026-11-06: 503이면 목록이 빈 채로 아무 말이 없어 '맡긴 일 없음'처럼 보이던 것 → 처음 못 읽으면 알림(읽은 적 있으면 그대로 둠)
     try {

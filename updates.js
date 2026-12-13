@@ -74,7 +74,9 @@
     }
   }
 
+  document.addEventListener('barun:login', load);
   async function load() {
+    if (document.getElementById('login')) return;
     try { const r = await (window.barunFetch || fetch)('/api/updates'); if (r.ok) { data = await r.json(); render(); } } catch (e) { /* 못 읽으면 카드 없이 */ }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', load); else load();
