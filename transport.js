@@ -27,7 +27,7 @@
       } catch (e) {
         if (options.signal?.aborted) throw e;
         if (read && attempt === 0) continue;
-        throw new Error(read ? '연결이 늦어지고 있어요. 잠시 뒤 다시 확인해 주세요.' : '응답을 확인하지 못했어요. 중복 처리하지 않도록 현재 상태를 확인해 주세요.');
+        throw new Error(read ? '연결 시간이 초과됐어요. 잠시 후 다시 시도하세요.' : '응답을 받지 못했어요. 중복 처리를 피하려면 현재 상태를 확인하세요.');
       } finally {
         clearTimeout(timer); options.signal?.removeEventListener('abort', abort);
       }

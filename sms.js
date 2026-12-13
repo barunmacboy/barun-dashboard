@@ -38,7 +38,7 @@
     document.head.append(css);
     const hero = E('div', 'card hero');
     hero.append(Object.assign(E('h2', '', '문자'), { id: 'sm-title' }),
-      E('p', 'lead', '고객에게 가는 안내 문자예요. 보낸 내역, 보낼 차례, 문구, 서브번호·날짜 계산·시험 번호 같은 설정을 여기서 보고 바꿔요.'),
+      E('p', 'lead', '발송 내역과 대기 목록, 문자별 문구와 발신 설정'),
       Object.assign(E('div', 'sm-stats'), { id: 'sm-stats' }));
     const bar = E('div', 'sm-bar');
     const chk = E('button', 'btn sm', '맥 메시지 앱 다시 점검'); chk.type = 'button'; chk.onclick = () => act({ op: 'mac_check' }, chk, $('sm-hmsg'));
@@ -87,14 +87,14 @@
     num.type = 'tel'; num.placeholder = '다른 번호 하나(비우면 위 번호 모두)'; num.setAttribute('aria-label', '다른 번호');
     b.type = 'button'; b.onclick = () => act({ op: 'test', kinds: sel.value ? [sel.value] : [], nums: num.value.trim() ? [num.value.trim()] : [] }, b, msg);
     bar.append(sel, num, b, msg);
-    box.append(E('p', 'sm-sub', '실제 안내와 같은 길(맥 메시지 앱·서브번호)로 보내요. 이름은 홍길동, 날짜는 오늘 기준으로 계산해요. 시험 번호는 아래 설정에서 바꿔요.'), bar);
+    box.append(E('p', 'sm-sub', '실제 발송과 같은 Mac 메시지 앱과 보조 번호를 사용해요. 이름은 홍길동, 날짜는 오늘 기준이에요. 수신 번호는 설정에서 바꿀 수 있어요.'), bar);
   }
 
   function renderPending(d) {
     const p = d.pending || {}, hj = p.hanjin || [];
     const box = head($('sm-pending'), '보낼 차례', `한진 송장 안내 ${hj.length}건 · 쿠팡 발송 일정 안내 ${p.delay || 0}건`);
     if (p.why) box.append(E('p', 'sm-msg bad', p.why));
-    box.append(E('p', 'sm-sub', '다음 회차(30분마다, 보낼 시간 안)에 나갈 글이에요. 한 번에 6건씩 보내요.'));
+    box.append(E('p', 'sm-sub', '발송 시간에 30분마다 최대 6건씩 보내요.'));
     const ul = E('ul', 'sm-list');
     hj.forEach((g) => {
       const li = E('li', 'sm-row'), h = E('div', 'sm-head');

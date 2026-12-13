@@ -46,7 +46,7 @@
     document.head.append(css);
     sec.innerHTML = `
       <div class="card hero"><h2 id="ak-title">불러오는 중</h2><p class="lead" id="ak-lead"></p><div class="stats" id="ak-stats"></div></div>
-      <div class="card"><div class="card-h"><h2>답이 온 문의</h2><span class="desc">답을 보고 조치까지 끝냈으면 [끝냈어요]를 눌러 주세요</span></div><div id="ak-new"></div></div>
+      <div class="card"><div class="card-h"><h2>답이 온 문의</h2><span class="desc">후속 조치까지 마치면 ‘끝냈어요’를 누르세요.</span></div><div id="ak-new"></div></div>
       <div class="card"><div class="card-h"><h2>답을 기다리는 문의</h2><span class="desc">마지막 문의 기준 · 오래된 순</span></div><div id="ak-wait"></div></div>
       <div class="card"><div class="card-h"><h2>최근 끝난 문의</h2><span class="act"><button class="btn sm ghost" type="button" id="ak-done-t" aria-expanded="false" aria-controls="ak-done">보기</button></span><span class="desc">지난 14일</span></div><div id="ak-done" hidden></div></div>`;
     $('ak-done-t').onclick = () => { doneOpen = !doneOpen; if (lastD) render(lastD); };
@@ -171,7 +171,7 @@
     const nNew = d.answered.length, nWait = d.waiting.length, nOver = d.overdue.length;
     if (window.barunBadge) window.barunBadge('asks', nNew);   // 메뉴 숫자(답 옴)
     $('ak-title').textContent = nNew ? `답이 온 문의 ${nNew}건을 확인해 주세요` : nOver ? `2일 넘게 답이 없는 문의가 ${nOver}건 있어요` : nWait ? `답을 기다리는 문의 ${nWait}건` : '열린 문의가 없어요';
-    $('ak-lead').textContent = d.auto_pct == null ? '손 모양이 붙은 곳은 답이 왔는지 직접 봐 주세요.' : `열린 문의의 ${d.auto_pct}%는 답이 왔는지 자동으로 확인해요. 손 모양이 붙은 곳은 직접 봐 주세요.`;
+    $('ak-lead').textContent = d.auto_pct == null ? '손 모양이 붙은 곳은 답이 왔는지 직접 봐 주세요.' : `답변 자동 확인 ${d.auto_pct}% · 손 모양이 있는 문의는 직접 확인하세요.`;
     const st = $('ak-stats'); st.innerHTML = '';
     st.append(stat('답 옴', String(nNew), '확인할 문의', nNew ? 'run' : ''), stat('답 기다림', String(nWait), bySite(d.by_site)),
       stat('2일 넘음', String(nOver), '다시 물어볼지 보기', nOver ? 'warn' : ''), stat('최근 끝남', String(d.done.length), '지난 14일', ''));
@@ -194,8 +194,8 @@
       render(await r.json()); loaded = true;
     } catch (e) {
       if (e.message === '로그인 필요') return;
-      if ($('reply-brief')) $('reply-brief').textContent = '문의 내역을 불러오지 못했어요. 잠시 후 다시 확인할게요.';
-      $('ak-lead').textContent = `보낸 문의를 읽지 못했어요(${e.message}). 잠시 뒤 다시 읽어요.` + (loaded ? ' 아래는 마지막으로 읽은 목록이에요.' : '');
+      if ($('reply-brief')) $('reply-brief').textContent = '문의 내역 조회 실패. 잠시 뒤 자동으로 다시 조회해요.';
+      $('ak-lead').textContent = `문의 내역을 불러오지 못했어요(${e.message}).` + (loaded ? ' 아래는 마지막으로 읽은 목록이에요.' : '');
       if (!loaded) $('ak-title').textContent = '문의 목록을 읽지 못했어요';
     } finally { busy = false; }
   }

@@ -69,7 +69,7 @@
       if (b) b.disabled = true;
       try {
         const r = await window.barunFetch('/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'pay', ...body }) });
-        const j = await r.json().catch(() => ({ ok: false, msg: '응답을 읽지 못했어요. 목록에 반영됐는지 확인해 주세요.' }));
+        const j = await r.json().catch(() => ({ ok: false, msg: '응답이 없어요. 다시 누르기 전에 목록을 확인하세요.' }));
         say(j.msg || (j.ok ? '저장했어요.' : '저장하지 못했어요. 다시 눌러 주세요.'));
         document.dispatchEvent(new CustomEvent('barun:pay'));
         return j;
@@ -106,7 +106,7 @@
       h.append(t);
       d.append(h, E('div', 'py-m', `이번 달 AI 결제 ${cd.month.n}건 · ${won(cd.month.krw)} · 예상 적립 ${won(cd.month.reward)}`));
       const ul = E('ul', 'py-rules');
-      if (!cd.rewards.length) ul.append(E('li', 'none', '적립 혜택이 아직 없어요. 아래 [적립 혜택 추가]에서 넣어 주세요.'));
+      if (!cd.rewards.length) ul.append(E('li', 'none', '[적립 혜택 추가]에서 첫 혜택을 등록하세요.'));
       for (const r of cd.rewards) {
         const li = E('li');
         li.append(E('span', '', `${rng(r)} → ${r.pct}%${r.cap_krw ? ` (월 ${won(r.cap_krw)}까지, 이번 달 ${won(r.used)})` : ''} · ${scopeName(r.scope)}`));
@@ -131,7 +131,7 @@
         post({ op: 'card_save', name: name.value, issuer: issuer.value, last4: l4, fx_fee_pct: fee.value || 0 }, b).then((j) => { if (j && j.ok) for (const i of [name, issuer, last4, fee]) i.value = ''; });
       };
       g.append(b);
-      w.append(g, E('p', 'muted small', '카드번호 전체·보안코드·유효기간은 받지 않아요. 끝 4자리만 저장해요.'));
+      w.append(g, E('p', 'muted small', '카드번호는 끝 4자리만 입력하세요. 보안코드와 유효기간은 필요 없어요.'));
       return w;
     }
 
@@ -150,7 +150,7 @@
       if (!['ready', 'ready_unknown'].includes(m.state)) {
         if (m.url) { const a = E('a', 'more-link', '사이트에서 카드 저장 ›'); a.href = m.url; a.target = '_blank'; a.rel = 'noopener'; why.append(a); }
         const sv = E('button', 'btn xs ' + (m.saved ? 'ghost' : 'weak'), m.saved ? '표시 풀기' : '저장했어요'); sv.type = 'button';
-        sv.title = '구매처 사이트에 카드를 저장했으면 눌러 주세요 — 다음 결제 화면에서 확인해요';
+        sv.title = '구매처에 카드를 저장한 뒤 누르세요. 다음 결제 때 확인해요.';
         sv.onclick = () => post({ op: 'site_saved', shop: m.shop, on: !m.saved }, sv);
         why.append(sv);
       }
@@ -160,7 +160,7 @@
 
     function render() {
       box.textContent = '';
-      box.append(E('p', 'pe-note', '카드는 구매처 사이트에 사장님이 한 번 저장해 두세요. 여기에는 별칭·카드사·끝 4자리만 적어요. AI는 결제 화면에서 끝 4자리가 같은 저장 카드를 고를 뿐이고, 카드번호를 넣지 않아요.'));
+      box.append(E('p', 'pe-note', '카드는 구매처에 직접 저장하세요. 여기에는 별칭·카드사·끝 4자리만 적으세요. 결제 화면에서는 끝 4자리로 저장된 카드를 찾아요.'));
       box.append(E('h3', 'pe-sub', '카드'));
       const cs = E('div', 'pe-cards'); for (const cd of D.cards) cs.append(cardRow(cd));
       box.append(cs, addForm());
@@ -178,7 +178,7 @@
       lab.append(inp); const ab = E('button', 'btn sm', '추가'); ab.type = 'button';
       ab.onclick = () => { const s = host(inp.value); if (s) { extra = [...new Set([...extra, s])]; inp.value = ''; render(); } };
       add.append(lab, ab); box.append(add);
-      if ((D.forwarders || []).length) box.append(E('p', 'pe-fwd', `배대지(${D.forwarders.map(shopName).join('·')}) 배송비는 포인트·예치금·마이캐시로 내요 — 카드를 쓰지 않아요.`));
+      if ((D.forwarders || []).length) box.append(E('p', 'pe-fwd', `${D.forwarders.map(shopName).join('·')} 배송비는 포인트·예치금·마이캐시로 결제해요.`));
     }
 
     async function load() {
@@ -187,7 +187,7 @@
         if (!r.ok) throw new Error(`서버 응답 ${r.status}`);
         D = await r.json(); render();
       } catch (e) {
-        if (e.message !== '로그인 필요' && !D) { box.textContent = ''; box.append(E('div', 'empty', '결제 수단을 읽지 못했어요. 잠시 뒤 다시 열어 주세요.')); }
+        if (e.message !== '로그인 필요' && !D) { box.textContent = ''; box.append(E('div', 'empty', '결제 수단을 읽지 못했어요. 잠시 후 다시 여세요.')); }
       }
     }
     document.addEventListener('barun:pay', load);

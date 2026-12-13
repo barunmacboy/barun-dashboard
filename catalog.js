@@ -194,7 +194,7 @@
     if (btn) { btn.disabled = true; btn.textContent = '저장 중…'; }
     try {
       const r = await (window.barunFetch || fetch)('/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ action: 'catalog' }, body)) });
-      const j = await r.json().catch(() => ({ ok: false, msg: `서버 답을 읽지 못했어요(${r.status}). 잠시 뒤 다시 눌러 주세요.` }));
+      const j = await r.json().catch(() => ({ ok: false, msg: `응답을 읽지 못했어요(${r.status}). 잠시 후 다시 시도하세요.` }));
       const msg = noE(String(j.msg || ''));
       if (window.toast) window.toast((j.ok ? '' : '실패: ') + msg.split('\n')[0].slice(0, 120));
       if (out) { out.hidden = false; out.className = 'ct-out ' + (j.ok ? 'ok' : 'bad'); out.textContent = msg; }
@@ -297,7 +297,7 @@
       b.onclick = () => { flt.plat = v; keep(); limit = PAGE; render(); }; pl.append(b);
     }
     const cur = data.problems.find((p) => p.code === flt.p);
-    $('ct-desc').textContent = cur ? cur.desc : '같은 물건은 쿠팡·네이버·수량이 달라도 한 줄로 묶어요. 줄을 누르면 옵션마다 원가·구매처·상태를 보고 그 자리에서 고칠 수 있어요.';
+    $('ct-desc').textContent = cur ? cur.desc : '같은 상품의 쿠팡·네이버 옵션을 묶었어요. 상품을 누르면 원가와 구매처를 수정할 수 있어요.';
     const rows = list();
     const box = $('ct-list'); box.textContent = '';
     const head = E('div', 'ct-row ct-head');
@@ -368,16 +368,16 @@
     const L = j.problem_labels || {}; const lines = [];
     const units = (pl, us) => us.map((u) => `${PL[pl] || pl} ${u}`).join(' · ');
     for (const p of j.problems) {
-      if (p === 'new') lines.push('처음 본 물건이에요. 다른 상품과 같은 물건이면 아래에서 합치고, 아니면 [묶음이 맞아요]를 눌러 주세요.');
+      if (p === 'new') lines.push('같은 상품이 있으면 합치세요. 별개 상품이면 [묶음이 맞아요]를 누르세요.');
       else if (p === 'nocost_sold' || p === 'nocost') lines.push(`${L[p]}. 아래 '1개 원가'에 적으면 옵션마다 수량만큼 곱해 써요.`);
       else if (p === 'noshop') lines.push('구매처를 몰라요. 아래 \'구매처\'에서 정하면 쿠팡·네이버 상품에 모두 적어요.');
       else if (p === 'shopgap') lines.push(`구매처가 엇갈려요(${Object.entries(j.shops).map(([s, n]) => `${s} ${n}`).join(' · ')}). 하나로 정해 주세요.`);
       else if (p === 'tabgap') lines.push(`시트 탭이 엇갈려요(${Object.entries(j.tabs).map(([t, n]) => `${t} ${n}줄`).join(' · ')}). 주문 장부에서 줄을 한 탭으로 옮기면 다음 주문부터 그 탭에 들어가요.`);
-      else if (p === 'costgap') lines.push('옵션마다 원가가 엇갈려요. 묶음이 틀렸으면 옵션을 옮기고, 원가가 옛값이면 새 1개 원가를 적어 주세요.');
+      else if (p === 'costgap') lines.push('옵션별 원가가 달라요. 잘못 묶인 옵션을 옮기거나 최신 개당 원가를 입력하세요.');
       else if (p === 'dup') for (const x of j.dup) lines.push(`${PL[x.platform]} ${(x.qtys || [x.qty]).join('·')}개 옵션이 ${units(x.platform, x.units)}에서 함께 팔리고 있어요. 매일 자동 정리가 사전 지시대로 주문이 적은 쪽(차이가 작으면 나중에 올린 쪽)을 판매중지해요. 묶음이 틀렸으면 옵션을 옮겨 주세요.`);
       else if (p === 'stuck') for (const x of j.stuck) lines.push(`쿠팡 ${x.unit} ${x.status}${x.days != null ? ` ${x.days}일째` : ''}${x.note ? ` · ${x.note}` : ''}`);
       else if (p === 'halt') for (const x of j.halt) lines.push(`네이버 ${x.unit} ${x.status}`);
-      else if (p === 'nvsplit') lines.push('네이버에 수량마다 따로 올라가 있어요. 매일 자동 정리가 사전 지시대로 그룹상품으로 묶어요. 상품번호·리뷰·가격은 그대로이고 이름만 그룹명과 옵션으로 바뀌어요.');
+      else if (p === 'nvsplit') lines.push('네이버 수량 옵션은 매일 그룹상품으로 묶어요. 이름만 바뀌고 상품번호·리뷰·가격은 유지돼요.');
     }
     return lines;
   }
@@ -421,9 +421,9 @@
     if (j.source && j.source.user_currency) cur.value = j.source.user_currency;
     cur.setAttribute('aria-label', '통화');
     body.append(form('1개 원가', [price, cur], '원가 저장', (b, out) => act({ op: 'cost', key: j.id, price: price.value, currency: cur.value, shop: j.shop }, b, out),
-      '사장님이 아는 1개(1병·1통) 값이에요. 옵션마다 수량만큼 곱해 수익과 추천가에 써요.'));
+      '개당 원가에 옵션 수량을 곱해 수익과 추천가를 계산해요.'));
     const shop = inp(j.shop, '예: chewy.com · 사장님직접', '', 'ct-shops');
-    body.append(form('구매처', [shop], '구매처 저장', (b, out) => act({ op: 'shop', key: j.id, shop: shop.value }, b, out), '이 물건의 쿠팡·네이버 상품에 모두 적어요. 주문이 오면 이 구매처에서 사요.'));
+    body.append(form('구매처', [shop], '구매처 저장', (b, out) => act({ op: 'shop', key: j.id, shop: shop.value }, b, out), '쿠팡과 네이버에 같은 구매처를 저장해요. 다음 주문부터 여기서 구매해요.'));
     const mg = inp('', '합칠 상품 번호(P0123)', '', 'ct-pids');
     body.append(form('같은 물건 합치기', [mg], '합치기', (b, out) => { if (!mg.value.trim()) return; if (!confirm(`${mg.value.trim()} 상품을 이 상품으로 합칠까요?`)) return; act({ op: 'merge', key: j.id, with: mg.value }, b, out); },
       '다른 줄에 같은 물건이 있으면 번호를 적어 이 줄로 모아요.'));
@@ -456,7 +456,7 @@
         if (li.querySelector('.mv')) { li.querySelector('.mv').remove(); return; }
         const to = inp('', '옮길 상품(P0123) · 비우면 새 상품', '', 'ct-pids'); const q = inp(o.qty || '', '수량', 's'); q.inputMode = 'numeric';
         const f = form('다른 상품으로 옮기기', [to, q], '옮기기', (b, out) => act({ op: 'move', key: j.id, platform: o.platform, listing_id: o.listing_id, to: to.value.trim() || '새', qty: q.value }, b, out),
-          '잘못 묶인 옵션을 맞는 상품으로 옮겨요. 수량도 함께 고칠 수 있어요.');
+          '옵션을 다른 상품으로 옮길 때 수량도 수정할 수 있어요.');
         f.classList.add('mv'); li.append(f); to.focus();
       };
       ul.append(li);

@@ -93,7 +93,7 @@
   function controls() {
     const box = $('act-controls'); box.textContent = '';
     // 화면 설명(index.html의 자리 글)을 쓰임새 한 줄로
-    const desc = document.querySelector('#p-activity .card-h .desc'); if (desc) desc.textContent = '누가 언제 무엇을 했는지 시간 순서로 봐요. 막대는 회차, 점은 그때 한 일이에요.';
+    const desc = document.querySelector('#p-activity .card-h .desc'); if (desc) desc.textContent = '막대는 작업 시간, 점은 개별 작업이에요.';
     const dh = $('act-detail')?.closest('.card')?.querySelector('.card-h h2'); if (dh) dh.textContent = '고른 항목';
     const seg = h('div', 'segctl');
     for (const [v, lab] of RANGES) {
@@ -393,7 +393,7 @@
     } catch (e) {
       if (my !== seq || e.message === '로그인 필요') return;
       const wrap = $('act-chart'), tipNode = $('act-tip');
-      const note = h('p', 'muted small', `활동 기록을 읽지 못했어요(${e.message}). 잠시 뒤 다시 읽어요.` + (data ? ' 아래는 마지막으로 읽은 그림이에요.' : ''));
+      const note = h('p', 'muted small', `활동 기록 조회 실패(${e.message}). 잠시 뒤 자동으로 다시 조회해요.` + (data ? ' 아래는 마지막으로 읽은 그림이에요.' : ''));
       note.className = 'muted small act-err';
       if (!data) { wrap.textContent = ''; wrap.append(tipNode, note); } else { wrap.querySelector('.act-err')?.remove(); wrap.prepend(note); }
     }

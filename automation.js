@@ -123,12 +123,12 @@
         <div class="au-meter" id="au-meter" role="meter" aria-valuemin="0" aria-valuemax="100"><b></b><i></i></div>
         <div class="au-meter-l"><span style="left:0">0%</span><span id="au-goal-l"></span></div>
         <div class="stats" id="au-stats"></div></div>
-      <div class="card" id="ab-card"><div class="card-h"><h2>자동 구매</h2><span class="desc" id="ab-d">구매처별 한도와 최근 결제예요. 멈춘 구매처는 결제하지 않아요.</span></div>
+      <div class="card" id="ab-card"><div class="card-h"><h2>자동 구매</h2><span class="desc" id="ab-d">자동 결제를 멈춘 구매처는 결제 대상에서 빠져요.</span></div>
         <p id="ab-lead">불러오는 중…</p><p id="ab-note" hidden></p><div class="ab-shops" id="ab-shops"></div>
         <div class="sub muted small" id="ab-other"></div></div>
-      <div class="card" id="au-buy-card"><div class="card-h"><h2>구매처별 자동 구매</h2><span class="desc">최근 7일 해외구매 주문을 구매처마다 나눴어요. 막는 이유를 풀면 오르는 자동화율이에요.</span></div>
+      <div class="card" id="au-buy-card"><div class="card-h"><h2>구매처별 자동 구매</h2><span class="desc">최근 7일간 자동 구매를 막은 사유와 해소 시 예상 비율</span></div>
         <p id="au-buy-lead"></p><div class="au-buy-wrap"><table id="au-buy"></table></div></div>
-      <div class="card"><div class="card-h"><h2 id="au-flow-h">업무 흐름</h2><span class="desc">숫자는 최근 7일 동안 그 단계를 사람 손 없이 지난 비율이에요. 누르면 잰 방법이 보여요.</span></div>
+      <div class="card"><div class="card-h"><h2 id="au-flow-h">업무 흐름</h2><span class="desc">최근 7일 자동 처리율 · 단계를 누르면 계산 방법이 나와요.</span></div>
         <div class="au-leg" id="au-leg"></div><p class="au-hint" id="au-hint" hidden>옆으로 밀면 단계가 더 있어요</p>
         <div class="au-flow-wrap" id="au-flow-wrap"><div class="au-flow" id="au-flow" role="group" aria-label="주문 흐름 단계"></div></div>
         <div class="au-detail" id="au-detail" aria-live="polite"></div></div>
@@ -188,9 +188,9 @@
     data = d;
     const p = d.pct ?? 0, goal = d.goal;
     const worst = d.stages.filter((s) => s.pct != null && s.orders && s.applies !== 'asks').sort((a, b) => a.pct - b.pct || b.orders - a.orders)[0];
-    $('au-title').textContent = `사람 손 안 탄 주문이 ${pctTxt(d.pct)}예요`;
-    $('au-lead').textContent = `목표는 ${goal}%예요. 최근 ${d.days}일 주문 ${d.orders}건 중 ${d.done - d.touched}건을 처음부터 끝까지 자동으로 처리했어요.` +
-      (worst ? ` ${worst.name} 단계에서 가장 많이 막혀요(자동 ${worst.auto}/${worst.orders}${worst.unit || '건'}).` : '');
+    $('au-title').textContent = `주문 자동 처리율 ${pctTxt(d.pct)}`;
+    $('au-lead').textContent = `최근 ${d.days}일 주문 ${d.orders}건 중 ${d.done - d.touched}건 자동 처리 · 목표 ${goal}%` +
+      (worst ? ` · 자동 처리율이 가장 낮은 단계는 ${worst.name}(${worst.auto}/${worst.orders}${worst.unit || '건'})예요.` : '');
     const m = $('au-meter'); m.querySelector('b').style.width = `${Math.min(100, p)}%`; m.querySelector('i').style.left = `${goal}%`;
     m.setAttribute('aria-valuenow', String(p)); m.setAttribute('aria-label', `사람 손 안 탄 주문 ${p}%, 목표 ${goal}%`);
     const gl = $('au-goal-l'); gl.textContent = `목표 ${goal}%`; gl.style.left = `${goal}%`; gl.style.transform = goal > 85 ? 'translateX(-100%)' : 'translateX(-50%)';
@@ -256,7 +256,7 @@
     if (!cr.length) empty(uc, '최근 7일 동안 사람에게 넘긴 카드가 없어요.');
     for (const [r, n] of cr) uc.append(li(ROLE[r] || r || '기타', '', `${n}장`, n >= 10 ? 'warn' : ''));
     const ui = $('au-ideas'); ui.innerHTML = '';
-    if (!d.ideas.length) empty(ui, '새로 찾은 곳이 없어요. 회차 점검이 찾으면 여기에 보여요.');
+    if (!d.ideas.length) empty(ui, '새 개선 제안 없음');
     const sn = Object.fromEntries(d.stages.map((s) => [s.id, s.name]));
     for (const i of d.ideas.slice(0, 12)) {
       const x = idea(i.text);
@@ -271,7 +271,7 @@
     const rows = (b.shops || []);
     if (!rows.length) { lead.textContent = b.error ? `구매처별 자료를 읽지 못했어요(${b.error}).` : `최근 ${days}일 해외구매 주문이 없어요.`; return; }
     const rs = Object.entries(b.reasons || {}).map(([k, v]) => `${k} ${v}`).join(' · ');
-    lead.textContent = `최근 ${days}일 해외구매 ${b.n}건 중 AI가 사고 결제한 주문은 ${b.auto}건이에요.` + (rs ? ` 막는 이유: ${rs}.` : '');
+    lead.textContent = `최근 ${days}일 해외 주문 ${b.n}건 중 자동 결제 ${b.auto}건` + (rs ? ` 막는 이유: ${rs}.` : '');
     const head = E('tr'); for (const t of ['구매처', '자동/주문', '막는 이유', '모두 자동이면', '할 일']) head.append(E('th', null, t));
     const thead = E('thead'); thead.append(head); const body = E('tbody');
     for (const r of rows) {
@@ -318,7 +318,7 @@
     $('ab-lead').textContent = `오늘 ${won(d.today_krw)} 결제 · 하루 한도 ${won(L.day)} · 건당 한도 ${won(L.order)}` +
       ` · 멈춘 구매처 ${off}곳 · 최근 막힘·실패 ${bad}건` + (wait ? ` · 승인 기다리는 재고 구매 ${wait}건` : '');
     const note = $('ab-note'), unconf = d.shops.filter((s) => !s.confirmed).length;
-    note.hidden = !unconf; note.textContent = unconf ? '첫 자동 결제는 사장님이 [결제] 버튼으로 한 번 확인한 뒤에 해요. 아직 확인 전인 곳은 꼬리표로 표시했어요.' : '';
+    note.hidden = !unconf; note.textContent = unconf ? '첫 자동 결제에는 직접 승인이 필요해요. ‘결제’를 눌러야 진행돼요.' : '';
     const box = $('ab-shops'); box.innerHTML = '';
     for (const s of d.shops) {
       const name = shopName(s.shop);
@@ -365,7 +365,7 @@
       renderBuy(await r.json()); buyOk = true;
     } catch (e) {
       if (e.message === '로그인 필요') return;
-      $('ab-lead').textContent = `자동 구매 상태를 읽지 못했어요(${e.message}).` + (buyOk ? ' 아래는 마지막으로 읽은 상태라 지금과 다를 수 있어요.' : ' 멈추려면 잠시 뒤 다시 열어 주세요.');
+      $('ab-lead').textContent = `자동 구매 상태를 읽지 못했어요(${e.message}).` + (buyOk ? ' 마지막으로 확인한 기록이에요.' : ' 멈추려면 잠시 뒤 다시 열어 주세요.');
     }
   }
 

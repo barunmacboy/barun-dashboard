@@ -13,7 +13,7 @@
   // 2026-11-12 리뉴얼: 격자 글(서버가 씀)을 화면에 낼 때 — 이모지·파일 이름·업무 번호 덧말은 빼고, ' — '는 '·'로, 습니다체 안내는 해요체로(뜻은 그대로)
   const FIX = [
     [/자동으로 다시 써지는 탭\s*\(수정 금지\)/g, '회차마다 새로 써지는 탭이라 여기서는 고치지 않아요'],
-    [/^설정\s*[—–-]\s*노란 칸만 고치세요\.\s*직접환율을 적으면 자동환율 대신 씁니다\.?$/, '노란 칸만 고쳐 주세요. 직접환율을 적으면 자동환율 대신 그 값을 써요.'],
+    [/^설정\s*[—–-]\s*노란 칸만 고치세요\.\s*직접환율을 적으면 자동환율 대신 써요\.?$/, '노란 칸만 수정하세요. 직접 입력한 환율을 우선 적용해요.'],
     [/\s*\((?:장부\s+)?[\w./-]+\.(?:jsonl|json|py|db|csv)\)/g, ''],
     [/\s*\([⓪①②③④⑤⑥⑦⑧⑨⑩]\)/g, ''],
     [/\s*\(수정 금지\)/g, ''],
@@ -237,7 +237,7 @@
         try {
           const r = await (window.barunFetch || fetch)('/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ action: 'db', kind: 'settings_set', edits: Object.values(pending) }) });
-          const j = await r.json().catch(() => ({ ok: false, msg: `서버가 응답하지 않아요(${r.status}). 잠시 뒤 다시 저장해 주세요.` }));
+          const j = await r.json().catch(() => ({ ok: false, msg: `서버 응답이 없어요(${r.status}). 저장 여부를 먼저 확인하세요.` }));
           if (j.ok) pending = {};
           note = j.ok ? (j.msg || '저장했어요. 다음 갱신부터 반영돼요.') : `저장하지 못했어요. ${j.msg || '서버가 이유를 주지 않았어요.'}`;
         } catch (e) { note = `저장하지 못했어요. ${e.message}`; }
@@ -254,9 +254,9 @@
     const box = card(); if (!box) return;
     const my = ++seq; let j;
     const fail = (t) => { const b = box.querySelector('.rep-body'); b.classList.remove('rep-wait'); b.style.minHeight = ''; b.replaceChildren(E('p', 'rep-empty', t)); bar(); };
-    try { j = await fetchJ('/api/db/grid?tab=' + encodeURIComponent(cur)); } catch (e) { if (my !== seq || e.message === '로그인 필요') return; fail(`보고서를 읽지 못했어요(${e.message}). 잠시 뒤 다시 열어 주세요.`); return; }
+    try { j = await fetchJ('/api/db/grid?tab=' + encodeURIComponent(cur)); } catch (e) { if (my !== seq || e.message === '로그인 필요') return; fail(`보고서를 불러오지 못했어요(${e.message}). 잠시 후 다시 여세요.`); return; }
     if (my !== seq) return;
-    if (j.error || !Array.isArray(j.grid)) { fail(j.error || '보고서 자료를 알아보지 못했어요. 잠시 뒤 다시 열어 주세요.'); return; }
+    if (j.error || !Array.isArray(j.grid)) { fail(j.error || '보고서 형식을 읽을 수 없어요. 잠시 후 다시 여세요.'); return; }
     data = j; render();
   }
 

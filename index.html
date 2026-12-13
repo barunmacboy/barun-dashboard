@@ -232,7 +232,7 @@ details[open] > summary::before { transform: rotate(90deg); }
   .home-cols { grid-template-columns: minmax(0, 1fr); }
   .home-cols > .stack { display: contents; }
   /* 2026-11-06 UX 검토: 시스템 상태 카드(order 없음 = 0)가 휴대폰에서 내 차례보다 먼저 나오던 것 */
-  #mine-sec { order: 1; } #htask-sec { order: 2; } #health-preview { order: 3; } #office-sec { order: 4; } #sys-sec { order: 5; }
+  #mine-sec { order: 1; } #sc-home { order: 2; } #htask-sec { order: 2; } #health-preview { order: 3; } #office-sec { order: 4; } #sys-sec { order: 5; }
 }
 /* 내 차례 — 줄마다 버튼까지(여기서 바로 승인·고르기·처리) */
 .mine { list-style: none; margin: 0; padding: 0; }
@@ -1230,6 +1230,10 @@ select { -webkit-appearance: none; appearance: none; cursor: pointer; min-height
             <div class="card-h"><h2>문의 후속 조치</h2><button class="more-link" type="button" data-goto="asks">문의 전체 ›</button></div>
             <div id="reply-brief" role="status">문의 내역을 불러오는 중</div>
           </div>
+          <div class="card" id="sc-home">
+            <div class="card-h"><h2>소싱 현황</h2><button type="button" data-goto="sourcing" class="more-link">상품별로 보기 ›</button></div>
+            <div id="sc-brief" class="muted small">소싱 장부를 불러오는 중</div>
+          </div>
           <div class="card" id="htask-sec">
             <div class="card-h"><h2>맡긴 일</h2><span id="htask-n"></span><button class="more-link" type="button" data-goto="tasks">자세히 ›</button></div>
             <ul class="tl" id="home-tasks"><li class="muted small">불러오는 중…</li></ul>
@@ -1298,7 +1302,7 @@ select { -webkit-appearance: none; appearance: none; cursor: pointer; min-height
 
     <section class="page" id="p-activity" aria-label="활동 기록" hidden>
       <div class="card">
-        <div class="card-h"><h2>에이전트 활동</h2><span class="desc">누가 언제 무엇을 했는지 시간 순서로 봐요. 막대는 회차, 점은 그때 한 일이에요.</span></div>
+        <div class="card-h"><h2>에이전트 활동</h2><span class="desc">막대는 작업 시간, 점은 개별 작업이에요.</span></div>
         <div class="act-head" id="act-controls"></div>
         <div id="act-chart"><div id="act-tip" hidden></div></div>
         <div id="act-table" hidden></div>
@@ -1312,7 +1316,7 @@ select { -webkit-appearance: none; appearance: none; cursor: pointer; min-height
         <div class="card"><div class="card-h"><h2>현재 상태</h2><span class="desc">매일 밤 정리하는 상황 메모예요</span></div><div class="md" id="status"></div></div>
       </div>
       <div class="card"><div class="card-h"><h2>알림 기록</h2></div><ul class="log" id="events"></ul></div>
-      <div class="card" id="invoices"><div class="card-h"><h2>인보이스</h2><button class="more-link" type="button" data-goto="vat">세금 환급 화면 ›</button><span class="desc">메일로 받은 PDF · 독일 19%는 세금 환급 화면에 모여요</span></div><ul class="log" id="inv"></ul></div>
+      <div class="card" id="invoices"><div class="card-h"><h2>인보이스</h2><button class="more-link" type="button" data-goto="vat">세금 환급 화면 ›</button><span class="desc">메일로 받은 PDF · 독일 19% 인보이스는 ‘세금 환급’에서 확인</span></div><ul class="log" id="inv"></ul></div>
       <div class="grid2 top">
         <div class="card" id="git-sec"><div class="card-h"><h2>코드 기록</h2></div><div id="git"></div></div>
         <div class="card" id="backup-sec"><div class="card-h"><h2>백업</h2></div><div id="backup"></div></div>
@@ -1326,16 +1330,16 @@ select { -webkit-appearance: none; appearance: none; cursor: pointer; min-height
 <dialog id="ask-dlg" aria-labelledby="ask-h">
   <form class="ask-box" method="dialog" id="ask-form">
     <h3 id="ask-h">에이전트에게 맡기기</h3>
-    <p>분야별 에이전트가 나눠 맡아요. 바꾸는 일은 승인을 거쳐요.</p>
+    <p>변경이 필요한 작업은 승인 후 진행해요.</p>
     <textarea id="task-text" aria-label="맡길 일" placeholder="예: 몰테일 호주 건 신청 상태 알려줘"></textarea>
     <div class="ex" id="ask-ex"></div>
     <div class="row-b"><span class="muted">⌘ Enter 보내기</span><button class="btn ghost" value="cancel" type="submit">닫기</button><button class="btn primary" id="task-send" type="button">맡기기</button></div>
   </form>
 </dialog>
 
-<script src="config.js?v=79d739cf52"></script>
-<script src="transport.js?v=79d739cf52"></script>
-<script src="navigation.js?v=79d739cf52"></script>
+<script src="config.js?v=00a1fff62b"></script>
+<script src="transport.js?v=00a1fff62b"></script>
+<script src="navigation.js?v=00a1fff62b"></script>
 <script>
 // 같은 화면을 두 곳에서 쓴다: 맥미니(tailnet)에서는 같은 주소, GitHub Pages에서는 config.js의 BARUN_API(맥미니 Funnel)로 + 사람별 토큰.
 const API = (window.BARUN_API || '').replace(/\/$/, '');
@@ -1440,7 +1444,7 @@ async function act(body, btn) {
   try {
     const r = await apiFetch('/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     // 2026-11-06: 503 같은 HTML 오류면 r.json()이 'Unexpected token <'을 띄웠음 → 상태 번호로 쉬운 말, msg 없으면 'undefined' 대신 기본 문구
-    const j = await r.json().catch(() => ({ ok: false, msg: `서버가 응답하지 않아요(${r.status}). 잠시 뒤 다시 눌러 주세요.` }));
+    const j = await r.json().catch(() => ({ ok: false, msg: `처리 결과를 받지 못했어요(${r.status}). 다시 누르기 전에 상태를 확인하세요.` }));
     toast((j.ok ? '' : '실패: ') + (j.msg || (j.ok ? '처리했어요' : '서버가 이유를 주지 않았어요'))); tick();
     return j;
   } catch (e) { toast('실패: ' + e.message); } finally { if (btn) { btn.disabled = false; if (lab) btn.textContent = lab; } }
@@ -1470,11 +1474,11 @@ const clean = (t) => deE(String(t || '').replace(/<@[!&]?\d+>/g, '@')).trim();
 // 실패 이유를 쉬운 말 한 줄로(2026-11-06 UX 검토: 'AttributeError…'·'종료코드 1'·빈칸이 그대로 보였음) — 원문은 접어서 그대로
 function failWhy(raw) {
   const t = clean(raw || ''); const n = (t.match(/ · (\d+번째)$/) || [])[1];
-  const w = !t ? '이유가 기록되지 않았어요 · 아래 회차 기록을 봐 주세요'
+  const w = !t ? '원인 미기록 · 실행 내역 확인'
     : /로그인|권한|401|403/.test(t) ? '로그인이 풀렸거나 권한이 없어요'
     : /\b50[234]\b|응답하지 않|timed? ?out|시간 초과|Timeout/i.test(t) ? '상대 서버가 잠깐 응답하지 않았어요(보통 저절로 풀려요)'
-    : /HTTP 404/.test(t) ? '사이트 주소를 찾지 못했어요. 주소가 바뀌었는지 확인해 주세요'
-    : /JSON 아님|JSONDecode/.test(t) ? '사이트가 다른 화면을 보여 줬어요. 로그인이 풀렸는지 봐 주세요'
+    : /HTTP 404/.test(t) ? '사이트 주소를 찾지 못했어요. 주소를 확인하세요.'
+    : /JSON 아님|JSONDecode/.test(t) ? '예상과 다른 화면이 열렸어요. 로그인 상태를 확인하세요.'
     : /(?:Attribute|Type|Name|Key|Index|Value|Syntax|Import)Error|Traceback/.test(t) ? '프로그램 오류예요 · 코드를 고쳐야 해요'
     : /^(?:rc=|종료코드 )[1-9]/.test(t) ? '프로그램이 오류로 끝났어요 · 회차 기록을 봐 주세요'
     : /Connection|urlopen|네트워크|연결/i.test(t) ? '인터넷·서버 연결이 끊겼어요' : t.split(' · ')[0].slice(0, 80);
@@ -1750,7 +1754,8 @@ function plainText(t, opt) {
     .replace(/(?:\s*·\s*){2,}/g, ' · ').replace(/^\s*·\s*|\s*·\s*$/g, '').replace(/\s{2,}/g, ' ').replace(/\s+([,.)])/g, '$1').trim();
 }
 window.plainText = plainText;
-const tidy = (t) => plainText(t);
+// 카드의 금액·시간·링크·인용은 원문 그대로 표시한다. 기술 로그에만 plainText를 쓴다.
+const tidy = (t) => String(t ?? '').trim();
 const PATH_RE = /`[^`\n]*?(?:[\w.*-]+\/)+[\w.*{}-]+(?:\.(?:md|py|json|jsonl|toml|sh|js|txt|log))?`/g;
 const noPaths = (md) => md.split('\n').map((l) => {
   if (!PATH_RE.test(l)) return l; PATH_RE.lastIndex = 0;
@@ -1883,7 +1888,7 @@ function renderSavings(sv) {
   const L = sv.labels || {};
   const aItems = Object.entries(a.by || {}).map(([k, b]) => ({ name: L[k] || k, secs: b.secs, sub: `${b.n.toLocaleString('ko-KR')}번 · 아낀 AI 비용 ${usd(b.cost)}${k === 'api_cmd' ? ' · 10/25 16시 전 기록엔 감시가 30분마다 부른 확인도 섞여 실제보다 많아요' : ''}` })).filter((x) => x.secs > 0 || x.sub).sort((p, q) => q.secs - p.secs);
   two.append(
-    rowsCard('사장님 손 대신한 일', `누적 ${durK(hu.all)}`, hItems, '--sv-h', '손 안 탄 주문 단계와 끝낸 정기 회차(①② 제외) × 손으로 할 때 분. 기준을 바꾸면 지난 날도 다시 계산.',
+    rowsCard('절약한 작업 시간', `누적 ${durK(hu.all)}`, hItems, '--sv-h', '자동 처리한 주문 단계와 정기 작업(①② 제외)에 수작업 시간을 곱해요. 기준을 바꾸면 과거 기록도 다시 계산해요.',
       (() => { const b = el('button', 'btn xs weak', svEdit ? '완료' : '기준 고치기'); b.type = 'button'; b.onclick = () => { svEdit = !svEdit; renderSavings(sv); }; return b; })()),
     rowsCard('AI·기계가 대신한 일', `누적 ${durK(a.secs)} · ${usd((a.cost || 0))}`, aItems, '--sv-a', '횟수는 실측, 1번 절약량은 측정 평균.'));
   box.append(two);
@@ -1975,7 +1980,7 @@ function renderIssues(s) {
   tabs.replaceChildren();
   if (missing) {
     mn.hidden = true;
-    pv.append(el('li', 'empty', '할 일 목록을 읽지 못했어요. 다시 불러오기를 눌러 주세요.'));
+    pv.append(el('li', 'empty', '할 일 조회 실패. ‘지금 새로고침’을 누르세요.'));
   }
   if (!sorted.some(priorityFilters.find(([k]) => k === priority)[2])) priority = 'all';
   for (const [key, label, match] of priorityFilters) {
@@ -2064,7 +2069,7 @@ function renderIssues(s) {
     if (i.state === 'snoozed') meta.append(chip(`미룸${i.snooze_until ? ' · ' + relDay(i.snooze_until, s.now) + '까지' : ''}`));
     if (oldOne(i)) meta.append(chip(`${Math.floor((Date.parse(s.now) - Date.parse(issueTime(i))) / 864e5)}일째`, 'warn'));
     meta.append(el('span', null, [dom[i.domain] || koLabel(i.domain), issueTime(i) ? relDay(issueTime(i), s.now) : ''].filter(Boolean).join(' · ')));
-    if (safeUrl(i.url)) { const dl = el('a', 'small dlink', '디스코드 글 ↗'); dl.href = safeUrl(i.url); dl.target = '_blank'; dl.rel = 'noopener'; dl.title = '이 카드의 디스코드 글 — 시킨 일의 진행·답이 여기에'; meta.append(dl); }
+    if (safeUrl(i.url)) { const dl = el('a', 'small dlink', '디스코드 글 ↗'); dl.href = safeUrl(i.url); dl.target = '_blank'; dl.rel = 'noopener'; dl.title = '디스코드에서 대화와 진행 상황 보기'; meta.append(dl); }
     const t = el('div', 't', clean(i.title)); t.tabIndex = 0; t.setAttribute('role', 'button'); t.setAttribute('aria-expanded', String(openTodos.has(i.key)));
     const toggle = () => { it.classList.toggle('open'); openTodos[it.classList.contains('open') ? 'add' : 'delete'](i.key); t.setAttribute('aria-expanded', String(it.classList.contains('open'))); };
     t.onclick = toggle; t.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } };
@@ -2139,7 +2144,7 @@ function renderIssues(s) {
 
   if (staleIssues) {
     for (const list of [tl, pv]) {
-      list.prepend(el(list === pv ? 'li' : 'div', 'muted small', '이전 목록이에요. 새로 불러온 뒤 처리할 수 있어요.'));
+      list.prepend(el(list === pv ? 'li' : 'div', 'muted small', '이전 기록이에요. 최신 목록을 불러온 뒤 처리하세요.'));
       list.querySelectorAll('button[data-act]').forEach(b => { b.disabled = true; });
     }
   }
@@ -2459,7 +2464,7 @@ async function tick() {
       return;
     }
     $('connection-notice').hidden = false;
-    $('connection-notice').textContent = '현황을 갱신하지 못했어요. 다시 불러온 뒤 카드를 처리할 수 있어요.';
+    $('connection-notice').textContent = '갱신 실패. 새로고침 후 카드를 처리하세요.';
     if (lastState && lastState.sections?.issues?.state !== 'unavailable') {
       lastState.sections ||= {};
       lastState.sections.issues = { ...lastState.sections.issues, state: 'stale' };
@@ -2508,27 +2513,27 @@ window.addEventListener('hashchange', route); route();
 // 주소의 #화면 이름이 같은 id를 가진 요소(#health = 위 막대 상태 단추)를 브라우저가 열 때 골라 초점을 줘 파란 테두리가 남던 것(2026-11-13) — 화면 이름은 요소 고르기가 아님
 window.addEventListener('load', () => { const a = document.activeElement, h = location.hash.slice(1).split('?')[0]; if (a && h && a.id === h) a.blur(); });
 </script>
-<script src="office.js?v=79d739cf52"></script>
-<script src="activity.js?v=79d739cf52"></script>
-<script src="data.js?v=79d739cf52"></script>
-<script src="sourcing.js?v=79d739cf52"></script>
-<script src="automation.js?v=79d739cf52"></script>
-<script src="paths.js?v=79d739cf52"></script>
-<script src="flow.js?v=79d739cf52"></script>
-<script src="catalog.js?v=79d739cf52"></script>
-<script src="asks.js?v=79d739cf52"></script>
-<script src="vat.js?v=79d739cf52"></script>
-<script src="payedit.js?v=79d739cf52"></script>
-<script src="pay.js?v=79d739cf52"></script>
-<script src="settings.js?v=79d739cf52"></script>
-<script src="switches.js?v=79d739cf52"></script>
-<script src="sms.js?v=79d739cf52"></script>
-<script src="agents.js?v=79d739cf52"></script>
-<script src="tasks.js?v=79d739cf52"></script>
-<script src="reports.js?v=79d739cf52"></script>
-<script src="health.js?v=79d739cf52"></script>
-<script src="updates.js?v=79d739cf52"></script>
-<script src="whatsnew.js?v=79d739cf52"></script>
-<script src="motion.js?v=79d739cf52"></script>
+<script src="office.js?v=00a1fff62b"></script>
+<script src="activity.js?v=00a1fff62b"></script>
+<script src="data.js?v=00a1fff62b"></script>
+<script src="sourcing.js?v=00a1fff62b"></script>
+<script src="automation.js?v=00a1fff62b"></script>
+<script src="paths.js?v=00a1fff62b"></script>
+<script src="flow.js?v=00a1fff62b"></script>
+<script src="catalog.js?v=00a1fff62b"></script>
+<script src="asks.js?v=00a1fff62b"></script>
+<script src="vat.js?v=00a1fff62b"></script>
+<script src="payedit.js?v=00a1fff62b"></script>
+<script src="pay.js?v=00a1fff62b"></script>
+<script src="settings.js?v=00a1fff62b"></script>
+<script src="switches.js?v=00a1fff62b"></script>
+<script src="sms.js?v=00a1fff62b"></script>
+<script src="agents.js?v=00a1fff62b"></script>
+<script src="tasks.js?v=00a1fff62b"></script>
+<script src="reports.js?v=00a1fff62b"></script>
+<script src="health.js?v=00a1fff62b"></script>
+<script src="updates.js?v=00a1fff62b"></script>
+<script src="whatsnew.js?v=00a1fff62b"></script>
+<script src="motion.js?v=00a1fff62b"></script>
 </body>
 </html>

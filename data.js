@@ -250,7 +250,7 @@
     const add = (d) => () => { cur.sort = cur.sort.filter((x) => x.split(':')[0] !== ss.value).concat(`${ss.value}:${d}`); cur.offset = 0; load(); };
     const sb = E('div', 'dt-form'); const sr = E('div', 'dt-fp-row');
     sr.append(field('칸', ss), IB(btn('', 'weak', add('asc')), 'up', '작은 순'), IB(btn('', 'weak', add('desc')), 'down', '큰 순'));
-    sb.append(E('div', 'od-t', '정렬 추가'), E('p', 'muted small', '표 머리글을 누를 때마다 작은 순, 큰 순, 해제로 바뀌어요. Shift를 누른 채 누르면 여러 칸으로 정렬해요.'), sr);
+    sb.append(E('div', 'od-t', '정렬 추가'), E('p', 'muted small', '머리글을 누르면 오름차순, 내림차순, 해제 순으로 바뀌어요. 여러 열은 Shift를 누르고 선택하세요.'), sr);
     body.append(sb);
     // 열 보이기·고정(보기만 바뀜 — 시트 열 구조는 그대로, 보기 저장에 함께 남음)
     const cb = E('div', 'dt-form'); const cl = E('div', 'dt-cols');
@@ -288,7 +288,7 @@
       const v = views(); v[name] = { t: cur.table, p: cur.preset, q: cur.q, f: cur.filters, s: cur.sort, h: cur.hide, sh: cur.show, pin: cur.pin };
       out.textContent = putViews(v) ? `'${name}' 보기를 저장했어요` : '브라우저가 저장을 막아서 저장하지 못했어요'; nm.value = ''; panel();
     }), out);
-    vb.append(E('div', 'od-t', '보기 저장'), E('p', 'muted small', '찾기·필터·정렬·열 설정을 이름 붙여 남겨요. 이 브라우저에만 저장돼요.'), vr, vr2);
+    vb.append(E('div', 'od-t', '보기 저장'), E('p', 'muted small', '검색·필터·정렬·열 설정을 이 브라우저에 저장해요.'), vr, vr2);
     body.append(vb);
     p.append(body);
   }
@@ -325,7 +325,7 @@
           cb.onchange = () => { cb.checked ? chosen.add(v) : chosen.delete(v); cnt2(); };
           l.append(cb, E('span', null, blankName(c, v)), E('span', 'dt-n', String(cnt))); list.append(l);
         }
-        note.textContent = j.distinct > j.values.length ? `값 ${j.distinct.toLocaleString('ko-KR')}개 중 많이 쓰인 ${j.values.length}개만 보여요. 찾기로 좁혀 주세요.` : `값 ${j.distinct.toLocaleString('ko-KR')}개`;
+        note.textContent = j.distinct > j.values.length ? `전체 ${j.distinct.toLocaleString('ko-KR')}개 중 자주 쓰는 ${j.values.length}개만 표시해요. 나머지는 검색하세요.` : `값 ${j.distinct.toLocaleString('ko-KR')}개`;
       };
       const go = btn('고른 값 적용', 'primary', () => apply(chosen.size ? { c, op: 'in', vs: [...chosen] } : null));
       const cnt2 = () => { go.textContent = chosen.size ? `고른 ${chosen.size}개 적용` : '필터 풀기'; };
@@ -631,7 +631,7 @@
       // '다 적어서 넣기'(2026-10-30 사장님) = 고른 줄 모든 칸 복사 → 맨 아래 새 줄, 공홈가·공홈주문번호·해외송장·훗타운 신청번호·국내송장은 빈칸(orderedit.COPY_CLEAR)
       const more = E('button', 'btn sm ghost', '다 적어서 넣기'); more.type = 'button'; more.title = '고른 줄의 모든 칸을 복사해 맨 아래에 새 줄로 넣어요';
       more.onclick = (e) => { e.stopPropagation(); rowCopy(addRef(), more); };
-      box.append(a, E('span', 'muted', '상품명·옵션·구매처·배송방식만 복사해요'), more, E('span', 'muted', '모든 칸을 복사하고 공홈가·공홈주문번호·해외송장·신청번호는 비워요'));
+      box.append(a, E('span', 'muted', '상품명·옵션·구매처·배송방식만 복사해요'), more, E('span', 'muted', '복사할 때 공홈가·공홈주문번호·해외송장·신청번호는 비워요'));
       ftd.append(box); ftr.append(ftd); tf.append(ftr); tbl.append(tf);
     }
     wrap.append(tbl);
@@ -874,7 +874,7 @@
     const r = cell && isSheet() && last && last.rows.find((x) => rid(x) === cell.k);
     box.hidden = !isSheet() || viewMode() === 'cards'; box.textContent = '';
     if (box.hidden) return;
-    if (!r) { box.append(E('span', 'fx-name muted', '칸 내용'), E('span', 'fx-val muted', '칸을 고르면 전체 값이 여기에 보여요. 연필 표시 칸은 눌러서 바로 고쳐요.'), fxHelp()); return; }
+    if (!r) { box.append(E('span', 'fx-name muted', '칸 내용'), E('span', 'fx-val muted', '선택한 칸의 전체 내용이에요. 연필 표시가 있으면 바로 수정할 수 있어요.'), fxHelp()); return; }
     const g = rangeOf();
     if (g && (g.r1 > g.r0 || g.c1 > g.c0)) {      // 범위: 칸 수 · 숫자 합계·평균(엑셀 아래 상태줄처럼 — 수익·배송비 더해 보기)
       const nums = []; let n = 0; for (const [rr, cc] of rangeCells()) { n++; const x = numOf(cellVal(rr, cc)); if (x != null && NUMC.includes(cc)) nums.push(x); }
@@ -902,8 +902,8 @@
     const go = IB(E('button', 'btn sm ghost'), 'chevron', '줄 자세히', true); go.type = 'button'; go.onclick = () => openRow(r); box.append(go, fxHelp());
   }
   // 표 쓰는 법(2026-11-12: 칸 내용 줄의 '누르면 고치기 · 끌면 여러 칸 · ⌥1~7 줄 색(다시 누르면 풀기)'가 암호 같던 것 → '?'를 누르면 짧은 표)
-  const FX_HELP = [['칸 누르기', '바로 고쳐요. Enter를 누르거나 다른 곳을 누르면 저장돼요.'], ['끌기 · Shift+누르기', '여러 칸을 골라 합계를 봐요.'], ['행 번호 누르기', '줄 자세히를 열어요.'],
-    ['⌘C · ⌘V', '복사하고 붙여 넣어요. 엑셀에서 복사한 여러 칸도 돼요.'], ['⌘Z', '방금 저장한 칸을 되돌려요.'], ['⌥1~7', '고른 줄에 색을 칠해요. 같은 키를 한 번 더 누르면 풀려요.'], ['⌥0', '고른 줄의 색을 모두 풀어요.']];
+  const FX_HELP = [['칸 누르기', 'Enter를 누르거나 다른 칸을 선택하면 저장돼요.'], ['끌기 · Shift+누르기', '여러 칸을 골라 합계를 봐요.'], ['행 번호 누르기', '줄 자세히를 열어요.'],
+    ['⌘C · ⌘V', '엑셀에서 여러 칸을 복사해 붙여넣을 수 있어요.'], ['⌘Z', '방금 저장한 칸을 되돌려요.'], ['⌥1~7', '선택한 줄에 색을 입혀요. 같은 키로 해제해요.'], ['⌥0', '고른 줄의 색을 모두 풀어요.']];
   function fxHelp() {
     const d = E('details', 'fx-help'), s = E('summary', null, '?'); s.setAttribute('aria-label', '표 쓰는 법'); s.title = '표 쓰는 법';
     const p = E('div', 'fx-pop'), dl = E('dl'); p.append(E('b', null, '표 쓰는 법'));
@@ -1020,8 +1020,8 @@
     const col = sheetCol(c), kind = { 공홈가: '금액', 보낼수량: '수량', 주문수량: '수량' }[col], s = String(val).replace(/,|약/g, '').trim();
     if (!kind || !s) return '';
     if (kind === '수량') return /^\d+$/.test(s) ? '' : `${col}에는 개수(숫자)만 적어 주세요`;
-    if (!/^(\d+(\.\d*)?|\.\d+)$/.test(s)) return `${col}에는 금액(숫자)만 적어 주세요 — 공홈 주문번호는 공홈주문번호 칸에`;
-    return /^0\d/.test(s) ? `${col}이 0으로 시작해요 — 주문번호가 아닌지 확인하고 금액만 적어 주세요` : '';
+    if (!/^(\d+(\.\d*)?|\.\d+)$/.test(s)) return `${col}에는 금액만 입력하세요. 주문번호는 공홈주문번호 칸에 입력하세요.`;
+    return /^0\d/.test(s) ? `${col}의 첫 숫자가 0이에요. 주문번호를 금액 칸에 넣었는지 확인하세요.` : '';
   }
   function stage(r, c, val, op) {
     const bad = badNum(c, val); if (bad) { toast(bad, true, 5000); return false; }
@@ -1708,7 +1708,7 @@ details.sk-more > .sk-grid2 { padding: 4px 0 8px; }
     const f = E('form', 'sk-f'); f.noValidate = true; f.autocomplete = 'off';
     const head = E('div', 'sk-h'); const ht = E('div');
     const h2 = E('h2', null, '재고 넣기'); h2.id = 'sk-t';
-    const hp = E('p', null, '고객 주문 없이 들어온 물건을 넣어요. 상품명과 수량만 적어도 돼요.'); hp.id = 'sk-d';
+    const hp = E('p', null, '주문 없이 입고한 재고는 상품명과 수량만 입력해도 돼요.'); hp.id = 'sk-d';
     ht.append(h2, hp);
     const x = E('button', 'sk-x'); x.append(I('x')); x.type = 'button'; x.setAttribute('aria-label', '닫기'); x.onclick = () => tryClose();
     head.append(ht, x);
@@ -2141,7 +2141,7 @@ details.sk-more > .sk-grid2 { padding: 4px 0 8px; }
       a.append(btn('문제 풀기', 'weak', (b) => doAct({ kind: 'sheet_row', op: 'unproblem', tab: r.tab, row: r.row }, b, out)));
       box.append(a);
     }
-    if (sg.rebuy) box.append(Object.assign(E('div', 'ov-alert warn'), { textContent: '구매처가 주문을 취소했어요. 다시 산 뒤 구매처·공홈주문번호·공홈가를 새로 넣어 주세요.' }));
+    if (sg.rebuy) box.append(Object.assign(E('div', 'ov-alert warn'), { textContent: '구매처가 주문을 취소했어요. 다시 구매한 뒤 구매처·공홈주문번호·공홈가를 수정하세요.' }));
     else if (sg.stop) box.append(Object.assign(E('div', 'ov-alert warn'), { textContent: `취소·반품 진행 중 · ${[pg, sg.ost && '플랫폼 ' + ko(sg.ost), sg.claim && '클레임 ' + ko(sg.claim)].filter(Boolean).join(' · ')}\n승인·거절은 디스코드 #할-일 카드에서 해 주세요.` }));
     // 진행 단계(7) + 지금
     if (!stock) {
@@ -2315,7 +2315,7 @@ details.sk-more > .sk-grid2 { padding: 4px 0 8px; }
     box.hidden = !box.hidden; box.textContent = ''; if (box.hidden) return;
     const hd = E('div', 'dt-fp-h'); hd.append(E('b', null, '바꾼 기록'), btn('닫기', 'ghost', () => { box.hidden = true; box.textContent = ''; }));
     box.append(hd,
-      E('p', 'muted small', '묶음이나 한 칸씩 되돌려요. 그사이 또 바뀐 칸은 건너뛰어요.'));
+      E('p', 'muted small', '한 칸씩 또는 묶어서 복원해요. 이후에 수정한 칸은 유지돼요.'));
     auditList(box, { limit: 100 });
     const dd = E('details', 'dt-all'); dd.append(E('summary', null, '지운 줄 백업 모두 보기'));
     let done = false; dd.ontoggle = () => { if (dd.open && !done) { done = true; deletedList(dd); } };
@@ -2361,14 +2361,14 @@ details.sk-more > .sk-grid2 { padding: 4px 0 8px; }
     if (!ordered) { stockActs(r, acts, out); return; }
     const tot = +(r.send_qty || r.qty || 0) || 2;
     const keep = inp('이 줄 수량', String(Math.max(1, tot - 1))), mv = inp('새 줄 수량', '1');
-    acts.append(tool('줄 나누기', '두 상자로 나눠 보낼 때', E('p', 'muted small', '새 줄은 탭 맨 아래에 생기고, 송장·신청번호는 비워 둬요.'), field('이 줄 보낼수량', keep), field('새 줄 보낼수량', mv),
+    acts.append(tool('줄 나누기', '두 상자로 나눠 보낼 때', E('p', 'muted small', '탭 맨 아래에 새 줄을 추가해요. 송장과 신청번호는 비워요.'), field('이 줄 보낼수량', keep), field('새 줄 보낼수량', mv),
       btn('두 줄로 나누기', 'weak', (b) => doAct({ kind: 'sheet_row', op: 'split', tab: r.tab, row: r.row, key: r.key, keep: keep.value.trim(), move: mv.value.trim(),
         confirm: `${r.receiver} 주문을 ${keep.value}개와 ${mv.value}개, 두 줄로 나눌까요?` }, b, out))));
     const to = select(tabsOf().filter((t) => t !== r.tab));
     acts.append(tool('다른 탭으로 옮기기', '탭이 잘못 들어갔을 때', E('p', 'muted small', '다음부터 이 상품은 그 탭으로 들어가요.'), field('옮길 탭', to),
       btn('옮기기', 'weak', (b) => doAct({ kind: 'sheet_row', op: 'move', tab: r.tab, row: r.row, key: r.key, to: to.value, confirm: `${r.receiver} 줄을 ${r.tab} 탭에서 ${to.value} 탭으로 옮길까요?` }, b, out))));
     reorderTool(r, acts, out);
-    acts.append(tool('줄 지우기', '잘못 들어온 줄', E('p', 'muted small', '지우면 자동으로 다시 들어오지 않아요. 같은 주문을 나눈 줄인지 먼저 확인해 주세요.'),
+    acts.append(tool('줄 지우기', '잘못 들어온 줄', E('p', 'muted small', '삭제한 줄은 자동으로 복구되지 않아요. 나눠 보낼 주문인지 먼저 확인하세요.'),
       btn('이 줄 지우기', 'danger', (b) => {
         const t = prompt(`지우려면 받는 분 이름을 똑같이 적어 주세요: ${r.receiver}`);
         if (t == null) return;
@@ -2412,7 +2412,7 @@ details.sk-more > .sk-grid2 { padding: 4px 0 8px; }
     const label = (x) => `${x.row}행 ${(isStock(x) || !x.key ? '재고 ' + (x.name || x.shop_order || '') : x.receiver || '')}`.trim().slice(0, 40) + ' 아래로';
     const dest = select(['맨 아래로', '맨 위로', ...others.map(label)]);
     const who = isStock(r) || !r.key ? `재고 '${r.name || r.shop_order || ''}'` : r.receiver || '';
-    acts.append(tool('같은 탭에서 옮기기', '줄 순서 바꾸기', E('p', 'muted small', '칸 값은 그대로 두고, 사이 줄은 한 칸씩 당겨지거나 밀려요. 바꾼 기록에서 되돌릴 수 있어요.'), field('옮길 자리', dest),
+    acts.append(tool('같은 탭에서 옮기기', '줄 순서 바꾸기', E('p', 'muted small', '사이에 있는 줄은 한 칸씩 이동해요. ‘바꾼 기록’에서 되돌릴 수 있어요.'), field('옮길 자리', dest),
       btn('옮기기', 'weak', (b) => {
         const i = dest.selectedIndex, a = i >= 2 ? others[i - 2] : null;
         const p = { kind: 'sheet_row', op: 'reorder', tab: r.tab, row: r.row, key: isStock(r) ? '' : r.key, ident: ident(r), after: i === 1 ? 1 : a ? a.row : '',
@@ -2427,7 +2427,7 @@ details.sk-more > .sk-grid2 { padding: 4px 0 8px; }
     acts.append(tool('다른 탭으로 옮기기', '재고를 다른 탭으로', E('p', 'muted small', '옮길 탭 맨 아래에 들어가요.'), field('옮길 탭', to),
       btn('옮기기', 'weak', (b) => doAct({ kind: 'sheet_row', op: 'move', tab: r.tab, row: r.row, key: '', ident: ident(r), to: to.value, confirm: `재고 '${name}' 줄을 ${r.tab} 탭에서 ${to.value} 탭으로 옮길까요?` }, b, out))));
     reorderTool(r, acts, out);
-    acts.append(tool('줄 지우기', '다 쓴 재고나 잘못 넣은 줄', E('p', 'muted small', '지운 줄은 백업돼요. 아직 남은 재고인지 먼저 확인해 주세요.'),
+    acts.append(tool('줄 지우기', '다 쓴 재고나 잘못 넣은 줄', E('p', 'muted small', '재고가 남았는지 먼저 확인하세요. 삭제한 줄은 백업돼요.'),
       btn('이 재고 줄 지우기', 'danger', (b) => doAct({ kind: 'sheet_row', op: 'delete', tab: r.tab, row: r.row, key: '', ident: ident(r), confirm: `재고 '${name}'(${r.tab} ${r.row}행) 줄을 지울까요?` }, b, out))));
   }
 

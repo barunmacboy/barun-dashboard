@@ -102,12 +102,12 @@
     document.head.append(css);
     sec.innerHTML = `
       <div class="card hero" id="vt-hero"><h2 id="vt-title">불러오는 중</h2><p class="lead" id="vt-lead"></p><div class="vt-steps" id="vt-steps"></div><p class="vt-step-note" id="vt-step-note"></p><div class="stats" id="vt-stats"></div><div class="vt-acts" id="vt-acts"></div></div>
-      <div class="card" id="vt-miss-c" hidden><div class="card-h"><h2>받아 올 인보이스</h2><span class="desc">독일 19% 상품을 샀지만 인보이스 PDF가 아직 없는 주문이에요. 5일이 지나면 빨간색으로 보여요. shop-apotheke·parfum-zentrum은 매일 자동으로 받고, 다른 구매처는 PDF를 올리거나 #할-일 카드에 답글로 붙여 주세요.</span></div><div id="vt-miss"></div></div>
-      <div class="card" id="vt-need-c" hidden><div class="card-h"><h2>확인 필요</h2><span class="desc">세율·금액·주문을 자동으로 읽지 못한 인보이스예요. 여기서 고친 값을 먼저 써요.</span></div><div id="vt-need"></div></div>
+      <div class="card" id="vt-miss-c" hidden><div class="card-h"><h2>받아 올 인보이스</h2><span class="desc">독일 19% 상품 중 인보이스가 없는 주문이에요. 5일이 지나면 빨간색으로 표시해요. shop-apotheke와 parfum-zentrum은 매일 자동으로 받아요. 나머지는 여기에 PDF를 올리거나 #할-일 답글에 첨부하세요.</span></div><div id="vt-miss"></div></div>
+      <div class="card" id="vt-need-c" hidden><div class="card-h"><h2>확인 필요</h2><span class="desc">인보이스에서 세율·금액·주문을 확인하지 못했어요. 직접 수정한 값을 우선 써요.</span></div><div id="vt-need"></div></div>
       <div class="card" id="vt-batch-c"><div class="card-h"><h2 id="vt-batch-h">신청 묶음</h2><span class="desc" id="vt-batch-d"></span></div><div id="vt-batch-head"></div><div id="vt-batch"></div><div id="vt-batch-sum"></div></div>
-      <div class="card" id="vt-wait-c" hidden><div class="card-h"><h2>다음 달에 신청</h2><span class="desc">인보이스 날짜가 이번 기준일보다 늦어서 다음 달 1일에 같이 신청해요.</span></div><div id="vt-wait"></div></div>
-      <div class="card"><div class="card-h"><h2>신청한 달</h2><span class="desc">훗타운 환급이 들어오면 [환급 받음]을 눌러 받은 금액을 적어 주세요.</span></div><div id="vt-months"></div></div>
-      <div class="card"><details id="vt-oth-d"><summary class="card-h vt-oth-sum"><h2>환급 대상 아님</h2><span class="badge" id="vt-oth-n"></span><span class="desc">7% 상품(영양제·식품·동물 보조사료)만 있거나 독일 인보이스가 아닌 것이에요. 19% 상품이 있으면 [19%로]를 눌러 주세요.</span></summary><div id="vt-oth" class="vt-oth-list"></div></details></div>`;
+      <div class="card" id="vt-wait-c" hidden><div class="card-h"><h2>다음 달에 신청</h2><span class="desc">기준일이 지난 인보이스는 다음 달 1일에 신청해요.</span></div><div id="vt-wait"></div></div>
+      <div class="card"><div class="card-h"><h2>신청한 달</h2><span class="desc">훗타운에서 입금하면 [환급 받음]을 눌러 실제 금액을 입력하세요.</span></div><div id="vt-months"></div></div>
+      <div class="card"><details id="vt-oth-d"><summary class="card-h vt-oth-sum"><h2>환급 대상 아님</h2><span class="badge" id="vt-oth-n"></span><span class="desc">세율이 7%뿐이거나 독일 외 국가의 인보이스예요. 19% 상품이 섞여 있으면 [19%로]를 누르세요.</span></summary><div id="vt-oth" class="vt-oth-list"></div></details></div>`;
     document.addEventListener('barun:page', (e) => { if (e.detail === 'vat') { load(); start(); } else stop(); });
     if (!sec.hidden) start();
     load();
@@ -126,7 +126,7 @@
     if (b) b.disabled = true;
     try {
       const r = await window.barunFetch('/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'vat', ...body }) });
-      const j = await r.json().catch(() => ({ ok: false, msg: '응답을 읽지 못했어요. 다시 누르기 전에 목록에 반영됐는지 확인해 주세요.' }));
+      const j = await r.json().catch(() => ({ ok: false, msg: '응답이 없어요. 다시 누르기 전에 목록을 확인하세요.' }));
       say(j.msg || (j.ok ? '처리했어요.' : '처리하지 못했어요. 다시 눌러 주세요.'));
       await load(true); return j;
     } catch (e) { say('보내지 못했어요. 연결을 확인하고 다시 눌러 주세요.'); return null; } finally { if (b) b.disabled = false; }
@@ -135,7 +135,7 @@
   async function openPdf(sha, b) {
     const w = window.open('', '_blank');   // 팝업 막힘 피하려고 누른 순간 창부터
     try { if (b) b.disabled = true; const u = URL.createObjectURL(await blob('/api/vat/file?sha=' + sha)); if (w) w.location = u; else window.open(u, '_blank'); }
-    catch (e) { if (w) w.close(); say('PDF를 열지 못했어요. [다시 읽기]를 누른 뒤 다시 열어 주세요.'); } finally { if (b) b.disabled = false; }
+    catch (e) { if (w) w.close(); say('PDF를 열 수 없어요. [다시 읽기]를 누르고 파일을 여세요.'); } finally { if (b) b.disabled = false; }
   }
   async function download(w, name, b) {
     try {
@@ -143,7 +143,7 @@
       const u = URL.createObjectURL(await blob('/api/vat/zip?w=' + encodeURIComponent(w)));
       const a = E('a'); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000);
       say(`${name} 파일을 받았어요.`);
-    } catch (e) { say('ZIP 파일을 받지 못했어요. 잠시 뒤 다시 눌러 주세요.'); } finally { if (b) b.disabled = false; }
+    } catch (e) { say('ZIP 다운로드에 실패했어요. 잠시 후 다시 시도하세요.'); } finally { if (b) b.disabled = false; }
   }
   const pickedItems = () => (D ? D.batch.filter((i) => sel.has(i.sha)) : []);
   function tsv(items) {
@@ -170,7 +170,7 @@
     const g = items.reduce((a, i) => a + (i.gross19 || 0), 0), rf = items.reduce((a, i) => a + (i.refund || 0), 0);
     dialog((f, d) => {
       f.append(E('h3', null, `훗타운에 ${items.length}건 신청했나요?`),
-        E('p', null, `19% 대상 ${eur(g)}, 예상 환급 ${eur(rf)}. 누르면 신청한 달로 옮기고 #할-일 신청 카드를 닫아요. 잘못 옮겼으면 신청한 달에서 되돌리면 돼요.`));
+        E('p', null, `19% 대상 ${eur(g)} · 예상 환급 ${eur(rf)}. 신청한 달로 옮기고 #할-일 카드를 닫아요. 신청한 달에서 되돌릴 수 있어요.`));
       const l1 = E('label', null, '어느 달 신청인가요'); const m = E('select'); for (const ym of monthsAround()) { const o = E('option', null, mon(ym) + ' 1일 신청'); o.value = ym; if (ym === D.apply_month) o.selected = true; m.append(o); } l1.append(m);
       const l2 = E('label', null, '훗타운 접수번호나 메모(선택)'); const ref = E('input'); ref.placeholder = '예: 환급 신청 접수 12345'; l2.append(ref);
       const row = E('div', 'vt-dlg-btns'); const no = closeBtn();
@@ -182,7 +182,7 @@
   function monthsAround() { const [y, m] = D.apply_month.split('-').map(Number); const out = []; for (let k = -2; k <= 1; k++) { const dt = new Date(y, m - 1 + k, 1); out.push(`${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`); } return out; }
   function uploadDlg(order) {
     dialog((f, d) => {
-      f.append(E('h3', null, '인보이스 PDF 올리기'), E('p', null, '구매처에서 받은 Rechnung(인보이스) PDF를 넣어 주세요. 세율을 읽어 그 주문에 붙이고, 원본 파일은 그대로 둬요.'));
+      f.append(E('h3', null, '인보이스 PDF 올리기'), E('p', null, '구매처에서 받은 Rechnung PDF를 올리세요. 세율을 읽어 주문에 연결해요. 원본은 유지돼요.'));
       const inp = E('input'); inp.type = 'file'; inp.accept = 'application/pdf,.pdf'; inp.hidden = true;
       const drop = E('button', 'vt-drop'); drop.type = 'button'; const blank = () => { drop.innerHTML = ic('doc'); drop.append(document.createTextNode('PDF를 여기에 끌어다 놓거나 눌러서 고르세요')); }; blank();
       let file = null; const pick = (fl) => { if (!fl) return; file = fl; drop.textContent = `${fl.name} · ${Math.round(fl.size / 1024)}KB`; drop.classList.add('on'); };
@@ -217,7 +217,7 @@
   function refundDlg(items) {
     const exp = items.reduce((a, i) => a + (i.refund || 0), 0);
     dialog((f, d) => {
-      f.append(E('h3', null, `환급 ${items.length}건을 받았나요?`), E('p', null, `예상 금액은 ${eur(exp)}이에요. 실제로 들어온 금액을 적어 두면 신청한 달에 남아요. 모르면 비워 두세요.`));
+      f.append(E('h3', null, `환급 ${items.length}건을 받았나요?`), E('p', null, `예상 환급액은 ${eur(exp)}이에요. 실제 입금액을 모르면 비워 두세요.`));
       const l = E('label', null, '받은 금액 합계(EUR)'); const a = E('input'); a.type = 'number'; a.step = '0.01'; a.inputMode = 'decimal'; a.placeholder = exp.toFixed(2); l.append(a);
       const row = E('div', 'vt-dlg-btns'); const no = closeBtn(); const ok = E('button', 'btn primary', '받음으로 표시'); ok.type = 'button';
       let going = false;
@@ -306,7 +306,7 @@
   }
   async function fetchNow(order, b) {
     if (b) { b.disabled = true; b.dataset.h = b.innerHTML; b.textContent = '받는 중…'; }
-    say('구매처 계정에서 인보이스를 받는 중이에요. 건당 10~20초 걸려요.');
+    say('인보이스 다운로드 중 · 건당 10~20초');
     await act({ op: 'fetch', order: order || '' }, null);
     if (b) { b.disabled = false; b.innerHTML = b.dataset.h; }
   }
@@ -350,7 +350,7 @@
     // 금액 뒤 조사(€4.93를/을)가 읽는 법마다 갈려 금액 뒤에는 조사를 붙이지 않는다
     $('vt-lead').textContent = c.batch
       ? `독일 19% 인보이스 ${c.batch}건을 모았고, 예상 환급은 ${eur(s.batch_refund)}${fx ? `(${won(s.batch_refund, fx)})` : ''} 정도예요.` + (c.missing ? ` 인보이스가 없는 19% 주문 ${c.missing}건도 받아 오면 환급이 ${eur(s.missing_refund)} 늘어요.` : '')
-      : c.missing ? `아직 모인 인보이스가 없어요. 인보이스가 없는 19% 주문 ${c.missing}건부터 받아 와 주세요.` : '이번 달에 신청할 독일 19% 인보이스가 아직 없어요. 메일로 오면 자동으로 모여요.';
+      : c.missing ? `아직 모인 인보이스가 없어요. 인보이스가 없는 19% 주문 ${c.missing}건부터 받아 와 주세요.` : '이번 달 신청분이 없어요. 메일로 온 인보이스는 자동으로 모아요.';
     // 흐름 띠: 모으기 → 빠진 것 받기 → ZIP → 훗타운 신청 → 신청 완료 표시
     const steps = [['모으기', '메일 PDF 저장·세율 판정'], ['빠진 것 받기', c.missing ? `${c.missing}건 남음` : '빠진 것 없음'],
       ['ZIP 받기', `${applyMon}/1 신청일`], ['훗타운 신청', '세금 환급 메뉴에서'], ['신청 완료 표시', '[신청했어요] 누르기']];
@@ -369,9 +369,9 @@
     // 버튼: 주 행동(ZIP·신청했어요)과 보조(올리기·다시 읽기)를 두 묶음으로
     const acts = $('vt-acts'); acts.innerHTML = '';
     const main = E('div', 'grp'), sub = E('div', 'grp sub');
-    if (c.batch) main.append(btn(`ZIP 받기 (${c.batch}건)`, 'primary', 'down', (b) => download('batch', `세금환급_독일19_${d.apply_month}_${c.batch}건.zip`, b), 'PDF와 목록.csv를 묶은 파일이에요. 훗타운에 올려요.'),
+    if (c.batch) main.append(btn(`ZIP 받기 (${c.batch}건)`, 'primary', 'down', (b) => download('batch', `세금환급_독일19_${d.apply_month}_${c.batch}건.zip`, b), '훗타운 제출용 ZIP · PDF와 목록.csv 포함'),
       btn('신청했어요', 'weak', 'check', applyDlg));
-    if (c.auto) main.append(btn(`자동으로 받기 (${c.auto}건)`, c.batch ? '' : 'primary', 'zap', (b) => fetchNow('', b), '계정에서 인보이스를 받을 수 있는 구매처(shop-apotheke·parfum-zentrum) 주문을 지금 받아요'));
+    if (c.auto) main.append(btn(`자동으로 받기 (${c.auto}건)`, c.batch ? '' : 'primary', 'zap', (b) => fetchNow('', b), 'shop-apotheke와 parfum-zentrum에서 지금 인보이스 받기'));
     sub.append(btn('PDF 올리기', 'ghost', 'up', () => uploadDlg('')), btn('다시 읽기', 'ghost', 'refresh', (b) => { b.disabled = true; load(true).finally(() => { b.disabled = false; }); }));
     if (main.children.length) acts.append(main);
     acts.append(sub);
@@ -379,14 +379,14 @@
     $('vt-miss-c').hidden = !d.missing.length; fill('vt-miss', d.missing.map(missRow), '');
     $('vt-need-c').hidden = !d.need.length; fill('vt-need', d.need.map((i) => invRow(i, { need: true, fix: true })), '');
     $('vt-batch-h').textContent = `${applyMon}월 1일 신청 묶음`;
-    $('vt-batch-d').textContent = `인보이스 날짜가 ${md(d.cutoff)}까지인 독일 19% 인보이스예요. 금액을 모르는 것만 빼고 모두 골라 뒀어요.`;
+    $('vt-batch-d').textContent = `${md(d.cutoff)}까지 발행된 독일 19% 인보이스 중 금액이 확인된 건만 선택했어요.`;
     renderHead();
-    fill('vt-batch', d.batch.map((i) => invRow(i, { check: true, extra: [btn('빼기', 'xs ghost', '', () => excludeDlg(i), '환급 신청에서 빼기')] })), '이번 신청에 넣을 인보이스가 없어요. 메일로 오면 자동으로 모여요.');
+    fill('vt-batch', d.batch.map((i) => invRow(i, { check: true, extra: [btn('빼기', 'xs ghost', '', () => excludeDlg(i), '환급 신청에서 빼기')] })), '신청할 인보이스가 없어요. 메일로 오면 자동으로 모아요.');
     renderSum();
     $('vt-wait-c').hidden = !d.waiting.length; fill('vt-wait', d.waiting.map((i) => invRow(i)), '');
     // 신청한 달
     const mb = $('vt-months'); mb.innerHTML = '';
-    if (!d.months.length) mb.append(E('div', 'empty', '아직 신청한 달이 없어요. 훗타운에 신청하고 [신청했어요]를 누르면 여기에 쌓여요.'));
+    if (!d.months.length) mb.append(E('div', 'empty', '신청 기록이 없어요. 훗타운에 신청한 뒤 [신청했어요]를 누르세요.'));
     for (const m of d.months) {
       const det = E('details', 'vt-mon'); const sm = E('summary');
       const l = E('div'); l.append(E('div', 'vt-t', `${mon(m.month)} 신청 · ${m.count}건`), E('div', 'vt-m', [m.applied_at ? `신청 ${md(m.applied_at)}` : '', m.by, m.ref].filter(Boolean).join(' · ')));
@@ -425,7 +425,7 @@
         acts.append(btn('다시 읽기', 'primary', 'refresh', (b) => { b.disabled = true; load(true).finally(() => { b.disabled = false; }); }));
       }
       const lead = $('vt-lead');
-      lead.textContent = '1분 뒤에 다시 읽어요. 바로 보려면 [다시 읽기]를 눌러 주세요.' + (D ? ' 아래는 마지막으로 읽은 내용이에요.' : '');
+      lead.textContent = '1분마다 갱신해요. 지금 확인하려면 [다시 읽기]를 누르세요.' + (D ? ' 아래는 마지막으로 읽은 내용이에요.' : '');
       lead.title = e.message;
     } finally { busy = false; }
   }

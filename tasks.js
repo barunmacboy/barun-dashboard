@@ -70,7 +70,7 @@
   }
   function what(t) {
     if (t.state === 'run') return tidy(t.doing || (t.steps || []).slice(-1)[0]) || '방금 시작했어요';
-    if (t.state === 'queued') return '앞선 일이 끝나면 시작해요. 한 번에 4개까지 돌아요.';
+    if (t.state === 'queued') return '동시 작업은 최대 4개예요. 자리가 나면 시작해요.';
     return tidy(t.summary);
   }
   function row(t) {
@@ -108,7 +108,7 @@
         // 2026-11-06: 실패·응답 못 읽음도 조용히 넘어가 된 줄 알던 것 → 실패라고 알림
         try {
           const res = await window.barunFetch('/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, key: t.id }) });
-          const j = await res.json().catch(() => ({ ok: false, msg: `응답을 읽지 못했어요(${res.status}). 목록에서 바뀌었는지 확인해 주세요.` }));
+          const j = await res.json().catch(() => ({ ok: false, msg: `응답을 받지 못했어요(${res.status}). 다시 처리하기 전에 목록을 확인하세요.` }));
           if (window.toast) window.toast((j.ok ? '' : '실패: ') + (j.msg || (j.ok ? '처리했어요' : '서버가 이유를 주지 않았어요')));
         } catch (e) { if (window.toast && e.message !== '로그인 필요') window.toast('실패: ' + e.message); } finally { b.disabled = false; load(); }
       };
@@ -165,7 +165,7 @@
         $('htask-n').textContent = loaded ? '이전 기록' : '';
         if (!loaded) $('home-tasks').replaceChildren(E('li', 'muted small', '맡긴 일을 불러오지 못했어요.'));
       }
-      if (!loaded && L && e.message !== '로그인 필요') { L.textContent = ''; L.append(E('p', 'muted small', `맡긴 일을 읽지 못했어요(${e.message}). 잠시 뒤 다시 읽어요.`)); }
+      if (!loaded && L && e.message !== '로그인 필요') { L.textContent = ''; L.append(E('p', 'muted small', `맡긴 일 조회 실패(${e.message}). 잠시 뒤 자동으로 다시 조회해요.`)); }
     } finally { busy = false; }
   }
 

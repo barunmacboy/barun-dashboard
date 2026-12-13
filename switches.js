@@ -43,7 +43,7 @@
         .sw-msg { text-align: left; max-width: none; grid-column: 1 / -1; } }`;
     document.head.append(css);
     const hero = E('div', 'card hero');
-    hero.append(Object.assign(E('h2', '', '자동화 켜고 끄기'), { id: 'sw-title' }), E('p', 'lead', 'AI가 스스로 하는 일을 업무별로 켜고 꺼요. 스위치마다 무엇을 하는지와 실제 예시를 적어 뒀어요.'));
+    hero.append(Object.assign(E('h2', '', '자동화 켜고 끄기'), { id: 'sw-title' }), E('p', 'lead', '결제·등록처럼 실제 거래에 영향을 주는 설정은 두 번 눌러야 바뀌어요.'));
     const top = E('div', 'sw-top'), s = E('input'); s.type = 'search'; s.placeholder = '찾기 (예: 아마존, 반품, 문의)'; s.id = 'sw-q';
     s.oninput = () => { q = s.value.trim().toLowerCase(); if (D) render(D); };
     top.append(s, Object.assign(E('span', 'sw-sum'), { id: 'sw-sum' }));
@@ -71,10 +71,15 @@
   function row(it) {
     const li = E('li', 'sw-row'), main = E('div'), side = E('div', 'sw-side');
     const h = E('h3'); h.append(E('span', '', it.label));
-    if (it.risk) h.append(E('span', 'badge warn', '바깥에 실제로 씀'));
+    if (it.risk) h.append(E('span', 'badge warn', '실거래 반영'));
     if (it.locked) h.append(E('span', 'badge', '잠김'));
     main.append(h, E('p', 'sw-what', it.what));
-    if (it.example) { const ex = E('p', 'sw-ex'); ex.append(E('b', '', '예시'), document.createTextNode(it.example.replace(/^예:\s*/, ''))); main.append(ex); }
+    if (!it.invert && it.effect && it.effect !== it.what) main.append(E('p','sw-what', it.effect));
+    if (it.example) {
+      const ex = E('details','sw-ex');
+      ex.append(E('summary', '', '예시 보기'), E('p','',it.example.replace(/^예:\s*/, '')));
+      main.append(ex);
+    }
     if (it.lock_why) main.append(E('p', 'sw-lock', it.lock_why));
     if (it.by || it.at) { const by = String(it.by || '—'), cut = by.length > 36 ? by.slice(0, 36) + '…' : by;   // 바꾼 이에 붙은 이유가 길면 잘라서(전체는 마우스를 올리면)
       main.append(Object.assign(E('p', 'sw-meta', `마지막으로 바꾼 이 ${cut}${it.at ? ' · ' + when(it.at) : ''}`), { title: by })); }
@@ -85,7 +90,7 @@
       const on = !it.on;
       if (it.risk && Date.now() - (armed.get(it.id) || 0) > 4000) {      // 바깥에 쓰는 스위치 — 4초 안에 한 번 더
         armed.set(it.id, Date.now()); btn.classList.add('armed');
-        msg.className = 'sw-msg bad'; msg.textContent = `바깥에 실제로 쓰는 스위치예요. ${on ? '켜려면' : '끄려면'} 4초 안에 한 번 더 눌러 주세요`;
+        msg.className = 'sw-msg bad'; msg.textContent = `거래에 반영돼요. ${on ? '켜려면' : '끄려면'} 4초 안에 다시 누르세요.`;
         setTimeout(() => { btn.classList.remove('armed'); if (Date.now() - (armed.get(it.id) || 0) >= 4000 && msg.classList.contains('bad')) msg.textContent = ''; }, 4100);
         return;
       }
@@ -102,7 +107,7 @@
     const box = $('sw-groups'); if (!box) return;
     box.textContent = '';
     $('sw-sum').textContent = `스위치 ${d.total}개 중 ${d.on}개 켜짐`;
-    const hit = (it) => !q || [it.label, it.what, it.example, it.group].join(' ').toLowerCase().includes(q);
+    const hit = (it) => !q || [it.label, it.what, it.effect, it.example, it.group].join(' ').toLowerCase().includes(q);
     let shown = 0;
     for (const g of d.groups) {
       const its = g.items.filter(hit);

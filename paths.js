@@ -82,14 +82,14 @@
       tabs.append(b);
     }
     const ol = E('ul', 'pa-list'); ol.id = 'pa-orders'; ls.append(tabs, ol);
-    const cs = card('판단할 일', '에이전트가 먼저 보고, 못 끝내면 사람에게 넘겨요. 해결되면 저절로 닫혀요.');
+    const cs = card('판단할 일', '자동으로 해결되지 않은 일이에요. 해결되면 목록에서 빠져요.');
     const ck = E('p', 'small muted', ''); ck.id = 'pa-case-kinds'; ck.style.margin = '0 0 4px';
     const cl = E('ul', 'pa-list'); cl.id = 'pa-cases'; cs.append(ck, cl);
-    const sh = card('배대지 신청서', '신청서마다 머문 단계와 시간이에요. 정상 시간을 넘기면 ② 배대지 회차가 먼저 살피고, 그래도 그대로면 할 일 카드를 올려요.');
+    const sh = card('배대지 신청서', '단계별 체류 시간이에요. 지연되면 배대지 작업에서 확인하고, 해결되지 않으면 할 일에 올려요.');
     const ss = E('div', 'pa-strip'); ss.id = 'pa-ships'; const sv = E('ul', 'pa-list'); sv.id = 'pa-ships-over'; sv.style.marginTop = '8px'; sh.append(ss, sv);
-    const sk = card('재고', '사 둔 물건 중 아직 주문에 붙지 않은 것이에요. 매시간 새로 세어요.');
+    const sk = card('재고', '주문에 배정하지 않은 재고 · 매시간 갱신');
     const sl = E('ul', 'pa-list'); sl.id = 'pa-stock'; sk.append(sl);
-    const ad = card('구매처·배대지 자동화', '— 표시는 아직 연결이 없는 곳이에요. 다음에 자동으로 만들 곳이에요.');
+    const ad = card('구매처·배대지 자동화', '‘—’는 아직 자동화하지 않은 단계예요.');
     const al = E('ul', 'pa-list'); al.id = 'pa-adapters'; ad.append(al);
     const rm = card('구조 재설계 진행', '');
     const rd = E('details', 'pa-rm'); const rs = E('summary', null, '항목 보기'); rs.id = 'pa-rm-sum'; const rl = E('ul', 'pa-list'); rl.id = 'pa-roadmap'; rd.append(rs, rl); rm.append(rd);

@@ -68,7 +68,7 @@
             <button class="btn sm primary" type="button" id="py-q-b">카드 보기</button></div>
           <datalist id="py-shop-list"></datalist>
           <div class="py-pick" id="py-q-out" aria-live="polite"></div></div>
-      <div class="card"><div class="card-h"><h2 id="py-recent-h">최근 AI 결제</h2><span class="desc">AI가 낸 결제마다 산 것·주문번호·쓴 카드예요. 디스코드 #자동-결제에도 한 줄씩 올라가요.</span></div><div id="py-recent"></div></div>`;
+      <div class="card"><div class="card-h"><h2 id="py-recent-h">최근 AI 결제</h2><span class="desc">상품·주문번호·사용 카드 · 디스코드 #자동-결제에도 기록돼요.</span></div><div id="py-recent"></div></div>`;
     if (window.barunPayEdit) window.barunPayEdit.mount($('py-edit'));
     document.addEventListener('barun:pay', () => { if (!$('p-pay').hidden) load(); });   // 편집 부품에서 바꾸면 숫자도 다시
     $('py-q-b').onclick = pickNow;
@@ -112,13 +112,13 @@
     const cta = $('py-cta'); cta.innerHTML = '';
     if (d.cards.length) {
       $('py-title').textContent = `${+d.month.slice(5)}월 AI 카드 결제 ${tot.n}건 · ${won(tot.krw)}`;
-      $('py-lead').textContent = 'AI가 결제할 때는 구매처에 정한 카드를 쓰고, 정하지 않은 구매처는 적립이 가장 큰 카드로 내요. 카드번호는 끝 4자리만 저장해요.';
+      $('py-lead').textContent = '구매처에 지정한 카드를 우선 써요. 지정하지 않으면 적립 혜택이 가장 큰 카드를 골라요. 번호는 끝 4자리만 저장해요.';
       st.hidden = false; cta.hidden = true;
       st.append(stat('쓰는 카드', `${on}장`, `전체 ${d.cards.length}장`, on ? 'ok' : 'warn'), stat('이번 달 결제', won(tot.krw), `${tot.n}건`),
         stat('예상 적립', won(tot.rw), '적립 혜택으로 계산', tot.rw ? 'ok' : ''), stat('구매처 지정', `${Object.keys(d.shop_cards).length}곳`, '나머지는 적립 큰 카드'));
     } else {   // 카드가 없으면 0만 네 칸 대신 할 일 하나(2026-11-12 화면 점검)
       $('py-title').textContent = '등록한 카드가 없어요';
-      $('py-lead').textContent = 'AI가 결제할 카드를 먼저 추가해 주세요. 카드번호 전체는 받지 않고 끝 4자리만 저장해요.';
+      $('py-lead').textContent = '먼저 카드를 추가하세요. 카드번호는 끝 4자리만 저장해요.';
       st.hidden = true; cta.hidden = false;
       const b = E('button', 'btn primary', '카드 추가하기'); b.type = 'button';
       b.onclick = () => { $('py-add').scrollIntoView({ behavior: 'smooth', block: 'center' }); const i = $('py-edit').querySelector('.py-add input'); if (i) i.focus({ preventScroll: true }); };
@@ -145,7 +145,7 @@
     }
     rt.append(tb);
     const wrap = E('div', 'py-tbl-wrap'); wrap.append(rt);
-    $('py-recent').innerHTML = ''; $('py-recent').append(d.recent.length ? wrap : E('div', 'empty', '아직 AI가 결제한 기록이 없어요. 결제하면 여기에 쌓여요.'));
+    $('py-recent').innerHTML = ''; $('py-recent').append(d.recent.length ? wrap : E('div', 'empty', '자동 결제 내역이 없어요.'));
   }
 
   async function load() {

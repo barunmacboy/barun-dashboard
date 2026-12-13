@@ -104,7 +104,7 @@
     // 첫 카드: 결론 한 줄 + 숫자(다 괜찮으면 초록 한 줄)
     const intro = node('section', 'card hero');
     const title = nStuck ? `판단이 필요한 문제가 ${nStuck}건 있어요` : (nOpen + nVerify) ? `복구 중인 문제가 ${nOpen + nVerify}건 있어요` : unread ? '복구 상태를 읽는 중이에요' : '열린 문제가 없어요';
-    intro.append(node('h2', '', title), node('p', 'lead', '문제가 생기면 먼저 자동으로 고치고, 실제로 정상으로 도는지 확인한 뒤 닫아요. 같은 문제가 되풀이되거나 확인이 안 되면 원인을 따로 찾아요.'));
+    intro.append(node('h2', '', title), node('p', 'lead', '복구 후 정상 작동을 확인해야 종료해요. 재발하거나 확인이 안 되면 원인을 다시 조사해요.'));
     if (incidents.length) {
       const counts = node('div', 'stats');
       for (const [label, val, desc, cls] of [['원인 찾는 중', nOpen, '에이전트가 원인을 보는 중', nOpen ? 'warn' : ''], ['복구 확인 중', nVerify, '고친 뒤 정상인지 보는 중', nVerify ? 'run' : ''], ['판단 필요', nStuck, '할 일 카드에서 정해 주세요', nStuck ? 'bad' : '']]) {
@@ -125,7 +125,7 @@
       return r;
     };
     const issues = section('열린 문제', '지금 상태와 다음에 할 일');
-    if (!incidents.length) issues.append(node('p', 'hl-none', unread ? '복구 상태를 읽지 못했어요. 잠시 뒤 다시 읽어요.' : '열린 문제가 없어요. 새로 생기면 여기에 바로 보여요.'));
+    if (!incidents.length) issues.append(node('p', 'hl-none', unread ? '복구 상태를 읽지 못했어요. 잠시 뒤 다시 읽어요.' : '미해결 문제 없음'));
     for (const i of incidents) {
       const item = row(i.label, i.state === 'stuck' ? 'bad' : i.state === 'verifying' ? 'run' : 'warn', i.title, i.next);
       const detail = detailNode(i.id); detail.querySelector('summary').textContent = `근거와 기록 · ${i.recur}번 되풀이 · 에이전트에게 ${i.tries}번 맡김`;
@@ -139,7 +139,7 @@
     for (const r of active) {
       const [lab, cls] = ({ running: ['진행 중', 'run'], slow: ['응답 늦음', 'warn'], interrupted: ['끝났는지 확인 필요', 'bad'] })[r.status] || ['확인 중', ''];
       const item = row(lab, cls, r.title, `${r.phase} · 이 단계 ${dur(r.phase_secs)} · 모두 ${dur(r.secs)}`);
-      if (r.status === 'slow') item.append(node('p', 'hl-note', '응답이 늦어요. 끝나면 실제로 처리됐는지 다시 확인해요.'));
+      if (r.status === 'slow') item.append(node('p', 'hl-note', '응답 대기 중. 작업이 끝나면 처리 결과를 확인해요.'));
       progress.append(item);
     }
     for (const r of queued) {
@@ -148,7 +148,7 @@
       progress.append(item);
     }
     if (ex.slowest?.length) {
-      const slow = section('오래 걸린 단계', `최근 24시간 동안 끝난 회차 ${ex.sample_runs}회 기준이에요. 단계끼리 시간이 겹칠 수 있어 더하지 않았어요.`);
+      const slow = section('오래 걸린 단계', `최근 24시간에 끝난 작업 ${ex.sample_runs}회 기준. 동시에 진행한 단계는 시간이 겹쳐요.`);
       const list = node('ul', 'hl-steps');
       for (const r of ex.slowest) {
         const li = node('li'), t = node('span'); t.append(node('b', '', r.title), document.createTextNode(` · ${r.phase}`));
@@ -157,7 +157,7 @@
       }
       slow.append(list);
     }
-    const service = section('감시 상태', '새 주문·메일·문의를 몇 분마다 확인해요. 업무별 결과는 실행 내역에 있어요.');
+    const service = section('감시 상태', '주문·메일·문의별 마지막 확인 시각과 결과');
     const srcRows = sources.map(v => ({ dot: v.paused ? 'idle' : v.ok ? 'ok' : 'warn', label: v.label, ok: v.paused || v.ok,
       value: v.paused ? '운영 시간 밖' : v.running ? `확인 중${v.secs >= 60 ? ` · ${dur(v.secs)}째` : ''}` : v.ok ? `정상${v.last_ok ? ' · ' + at(v.last_ok) : ''}` : v.fails ? `연속 실패 ${v.fails}회` : '확인 늦음' }));
     // 2026-11-06: q.at은 시간대 없는 한국 시각 — 기기 시계(Date.now)와 비교하면 해외·시계 어긋난 기기에서 늘 '확인 필요'였음 → 서버 now와 비교
@@ -179,7 +179,7 @@
     coverage.append(node('p', 'hl-note', `마지막 검사 ${h.monitor?.scanned_at ? when(h.monitor.scanned_at) : '아직 안 함'} · AI 모델 호출 ${h.monitor?.llm_calls ?? '—'}회`));
     // 다른 쿠팡 판매 계정(2026-11-13 다중 계정) — 키로 상품을 읽었는지·심사·반려·30일 주문. 계정이 바른청년뿐이면 안 보임
     if ((h.accounts || []).length) {
-      const ac = section('판매 계정', '바른청년 말고 키를 넣은 쿠팡 계정이에요. 상품은 15분마다, 주문은 바른청년과 같이 읽어요.'); ac.id = 'acct-sec';
+      const ac = section('판매 계정', '추가 쿠팡 계정의 상품은 15분마다, 주문은 기본 계정과 함께 조회해요.'); ac.id = 'acct-sec';
       statusList(ac, 'acct-ok', h.accounts.map((a) => {
         const bad = a.ok === false || (a.problems || []).length;
         const parts = a.ok === false ? [`상품을 읽지 못했어요(${window.plainText ? window.plainText(a.error || '') : (a.error || '')})`] : [`상품 ${a.products}`, `판매 중 ${a.selling}`, a.review ? `심사 ${a.review}` : '', a.rejected ? `반려 ${a.rejected}` : '', `30일 주문 ${a.orders30}`];

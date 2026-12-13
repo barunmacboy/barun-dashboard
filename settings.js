@@ -26,9 +26,9 @@
   function payCard() {
     if (payBox) return payBox;
     payBox = E('div', 'card'); payBox.id = 'st-pay-card';
-    const h = E('div', 'card-h'); h.append(E('h2', '', '결제 수단'), E('span', 'desc', '카드 끝 4자리·적립 혜택·구매처마다 쓸 카드와 사이트 저장 여부 — 에이전트가 결제할 때 이걸 봐요'));
+    const h = E('div', 'card-h'); h.append(E('h2', '', '결제 수단'), E('span', 'desc', '결제 카드 끝 4자리, 적립 혜택, 구매처별 기본 카드와 저장 여부'));
     const inner = E('div'); payBox.append(h, inner);
-    if (window.barunPayEdit) window.barunPayEdit.mount(inner); else inner.append(E('div', 'muted small', '결제 수단 부품을 읽지 못했어요. 화면을 새로 고쳐 주세요.'));
+    if (window.barunPayEdit) window.barunPayEdit.mount(inner); else inner.append(E('div', 'muted small', '결제 수단을 불러오지 못했어요. 새로고침하세요.'));
     return payBox;
   }
   // 쿠팡 등록 계정은 '소싱·등록'에서도 고름(2026-11-13 사장님 '자동 등록 계정도 설정에서 선택 가능하게') — 같은 설정 하나, 계정 카드의 [여기에 올리기]와 같음
@@ -101,15 +101,14 @@
       @media (max-width: 720px) { .ac-f { grid-template-columns: 1fr; } .ac-f .hint { grid-column: 1; } .ac-h .sp { margin-left: 0; } .st-row { grid-template-columns: 1fr; gap: 8px; } .st-v { justify-content: flex-start; } .st-msg { text-align: left; } .st-job .sum { margin-left: 22px; flex-basis: 100%; } }`;
     document.head.append(css);
     sec.innerHTML = `
-      <div class="card hero"><h2 id="st-title">불러오는 중</h2><p class="lead">한도, 기준 시간, 자동 처리 스위치, 예약 시각을 여기서 바꿔요. 저장하면 10초 안에 모든 업무에 반영돼요.</p>
+      <div class="card hero"><h2 id="st-title">불러오는 중</h2><p class="lead">설정은 저장 후 10초 안에 적용돼요.</p>
         <div class="stats" id="st-stats"></div>
-        <details class="st-guide" id="st-guide"><summary>어떻게 쓰나요</summary><ul>
-          <li><b>바꾸기</b>: 칸을 고치면 <b>저장</b> 버튼이 켜져요. 엔터로 저장하고 Esc로 되돌려요. 결과는 그 줄 아래에 나와요.</li>
-          <li><b>기본값</b>: 칸마다 원래 값이 적혀 있어요. 바꾼 칸에는 <b>기본값으로</b> 버튼이 생기고, 누가 언제 바꿨는지는 아래 '바꾼 기록'에 남아요.</li>
-          <li><b>바깥에 써요</b>: 결제, 등록, 고객 답변, 자동 승인처럼 쿠팡·네이버·구매처에 실제로 쓰는 설정이에요. 실수하지 않게 두 번 눌러야 저장돼요.</li>
-          <li><b>예약 업무</b>: 업무 이름을 누르면 시각, 주기, 모델이 펼쳐져요. 시각을 바꾸면 그 업무만 다시 예약하고, 도는 중이면 끝난 뒤에 예약해요. 잠깐 쉬게 하려면 <b>멈춤</b>을 눌러 주세요.</li>
-          <li><b>지침에 적힌 숫자</b>(48시간, 5일, 하루 10줄 같은 것)는 기본값이에요. 에이전트는 판단하기 전에 여기서 지금 값을 확인하고, 직접 바꾸지는 않아요.</li>
-          <li>비밀번호와 카드번호는 여기 넣지 않아요. 카드는 결제 화면에 끝 4자리만 적고, 사이트 로그인은 사장님이 직접 해요. 쿠팡 계정 키는 아래 쿠팡 계정 카드에서만 넣어요.</li>
+        <details class="st-guide" id="st-guide"><summary>저장과 되돌리기</summary><ul>
+          <li><b>Enter</b>로 저장하고 <b>Esc</b>로 취소해요. 원래 값은 <b>기본값으로</b>를 눌러 복원하세요.</li>
+          <li><b>실거래 반영</b>은 결제·상품 등록·고객 답변·자동 승인에 영향을 줘요. 저장하려면 두 번 누르세요.</li>
+          <li>예약 시각을 바꾸면 해당 업무에만 적용돼요. 실행 중이면 이번 작업이 끝나고 적용돼요.</li>
+          <li>자동 작업은 여기 저장한 값을 써요. 변경 시각과 담당자는 ‘바꾼 기록’에서 확인하세요.</li>
+          <li>비밀번호와 카드번호는 입력하지 마세요. 로그인은 각 사이트에서 직접 하세요. 계정 키는 아래 쿠팡 계정에서만 입력하세요.</li>
         </ul></details></div>
       <div class="card st-sticky"><div class="st-bar"><input id="st-q" type="search" placeholder="설정 찾기 (한도, 위너, 소싱, 시각, 모델)" aria-label="설정 찾기"></div>
         <div class="st-bar" id="st-groups" style="margin-top:10px"></div></div>
@@ -144,7 +143,7 @@
     let armed = 0;
     const save = (v, el) => {
       if (it.risk && Date.now() - armed > 4000) {          // 바깥에 쓰는 스위치 — 4초 안에 한 번 더
-        armed = Date.now(); msg.className = 'st-msg bad'; msg.textContent = '바깥에 실제로 쓰는 설정이에요. 맞으면 4초 안에 한 번 더 눌러 주세요';
+        armed = Date.now(); msg.className = 'st-msg bad'; msg.textContent = '실제 거래에 영향을 줘요. 저장하려면 4초 안에 다시 누르세요.';
         if (el && el.tagName === 'BUTTON') { const t = el.textContent; el.textContent = '한 번 더 눌러 확정'; setTimeout(() => { el.textContent = t; }, 4000); }
         return null;
       }
@@ -189,9 +188,14 @@
     const d = E('div', 'st-row'); d.dataset.key = it.key;
     const l = E('div', 'st-l'), h = E('div'); h.append(E('b', '', it.label));
     if (it.changed) h.append(E('span', 'badge', '바꿈'));
-    if (it.risk) { const r = E('span', 'st-risk', '바깥에 써요'); r.title = '쿠팡·네이버·구매처에 실제로 쓰는 설정이라 두 번 눌러야 저장돼요'; h.append(r); }
+    if (it.risk) { const r = E('span', 'st-risk', '실거래 반영'); r.title = '쿠팡·네이버·구매처에 반영하려면 두 번 눌러 저장하세요.'; h.append(r); }
     l.append(h);
-    if (it.help) l.append(E('div', 'st-help', it.help));
+    if (it.help) {
+      const help = E('div', 'st-help', it.help);
+      if (it.help.length > 95 && !it.risk) {
+        const detail = E('details','st-more'); detail.append(E('summary','st-help','적용 기준 보기'),help); l.append(detail);
+      } else l.append(help);
+    }
     if (it.effect) l.append(E('div', 'st-eff', it.effect));
     l.append(E('div', 'st-def', [`기본값 ${it.show_default}`, it.changed && it.by ? `${it.by} · ${when(it.at)} 바꿈` : ''].filter(Boolean).join(' · ')));
     if (it.used) l.title = `쓰는 곳: ${it.used}`;
@@ -292,7 +296,7 @@
     const card = E('div', 'card'), h = E('div', 'card-h'); card.id = 'st-acct-card';
     const cur = D.accounts.find((a) => a.name === D.register_account) || D.accounts[0];
     h.append(E('h2', '', '쿠팡 계정'), E('span', 'desc', `지금: ${cur ? cur.label : '바른청년'}`));
-    card.append(h, E('div', 'st-gdesc', '고른 계정에 새 쿠팡 상품·수량 옵션이 올라가요(소싱 자동 등록 포함 — 소싱·등록 묶음 맨 위와 같은 설정). 키를 넣은 계정은 그 계정 주문도 수집·발주확인·송장 올리기·취소·반품까지 바른청년과 똑같이 처리하고, 시트 플랫폼 칸에 "쿠팡·계정 이름"으로 보여요.'));
+    card.append(h, E('div', 'st-gdesc', '새 상품과 수량 옵션은 자동 등록할 때도 이 계정에 올라가요. 주문·송장·취소·반품은 기본 계정과 같은 기준으로 처리해요. 장부에는 ‘쿠팡·계정 이름’으로 표시돼요.'));
     const list = E('div', 'ac-list');
     for (const a of D.accounts) list.append(acctTile(a));
     card.append(list);
@@ -328,7 +332,7 @@
     const label = name ? null : inp('ak-label', '보이는 이름', '예: 푸드투 상사', 'text', '목록에 보일 이름(아무거나)');
     const vendor = inp('ak-vendor', '업체코드', 'A00123456', 'text', '영문 1자 + 숫자');
     const access = inp('ak-access', 'Access Key', '붙여 넣기', 'password', '저장한 뒤엔 끝 4자리만 보여요');
-    const secret = inp('ak-secret', 'Secret Key', '붙여 넣기', 'password', '이 맥미니 비밀 폴더에만 저장돼요. 화면과 기록에는 다시 나오지 않아요');
+    const secret = inp('ak-secret', 'Secret Key', '붙여 넣기', 'password', '이 Mac에만 저장해요. 저장 후에는 화면과 기록에 표시되지 않아요.');
     const row = E('div', 'st-bar'); row.style.marginTop = '12px';
     const go = E('button', 'btn primary', name ? '연결 확인하고 키 바꾸기' : '연결 확인하고 저장'); go.type = 'button';
     const cancel = E('button', 'btn ghost', '취소'); cancel.type = 'button';
@@ -366,14 +370,14 @@
       let armed = 0;
       go.onclick = () => {
         if (Date.now() - armed > 4000) {
-          armed = Date.now(); msg.className = 'st-msg bad'; msg.textContent = `새 쿠팡 상품을 '${a.label || a.name}'에 올리게 바꿔요. 맞으면 4초 안에 한 번 더 눌러 주세요`;
+          armed = Date.now(); msg.className = 'st-msg bad'; msg.textContent = `새 쿠팡 상품을 '${a.label || a.name}'에 등록해요. 4초 안에 다시 누르면 확정돼요.`;
           go.textContent = '한 번 더 눌러 확정'; setTimeout(() => { go.textContent = '여기에 올리기'; }, 4000); return;
         }
         post({ op: 'set', key: ACCT_KEY, value: a.name }, go, msg).then(keep);
       };
       sp.append(go);
     }
-    const ck = E('button', 'btn sm ghost', '연결 확인'); ck.type = 'button'; ck.title = '그 계정 키로 쿠팡을 읽기만 해요(판매자 번호·출고지·반품지)';
+    const ck = E('button', 'btn sm ghost', '연결 확인'); ck.type = 'button'; ck.title = '판매자 번호·출고지·반품지만 조회해요.';
     ck.onclick = () => { msg.className = 'st-msg'; msg.textContent = '쿠팡에 묻는 중…'; post({ op: 'acct_check', name: a.name }, ck, msg).then(keep); };
     sp.append(ck);
     if (!a.main) {
@@ -406,7 +410,7 @@
       if (hint) f.append(E('div', 'hint', hint));
     };
     text('label', '보이는 이름', '예: 푸드투 상사');
-    text('vendor_user_id', 'Wing 로그인 아이디', '그 계정 Wing에 로그인하는 아이디', '쿠팡 상품 등록에 꼭 들어가요(vendorUserId)');
+    text('vendor_user_id', 'Wing 로그인 아이디', '그 계정 Wing에 로그인하는 아이디', '쿠팡 등록 필수 항목(vendorUserId)');
     text('contact', '고객센터 번호', '02-1234-5678', '상품의 판매자 연락처·A/S 번호로 들어가요');
     text('as_info', 'A/S 안내', '비우면 "해외구매대행 상품입니다. 문의는 고객센터 …"');
     text('detail_image', '공통 상세 사진 주소', 'https://…', '다른 사업자 계정 상세는 공통 안내 사진 한 장(비우면 설계 상세를 쓰고 바른청년 안내 띠만 뺌)');
@@ -424,7 +428,7 @@
       const d = E('div'); d.append(E('span', '', COUNTRY[c] || c), s); pl.append(d);
     }
     val.places = () => Object.fromEntries(Object.entries(sel).map(([c, s]) => [c, s.value]).filter(([, v]) => v));
-    f.append(E('label', '', '나라별 출고지'), countries.length ? pl : E('div', 'muted small', '[연결 확인]을 먼저 누르면 그 계정 출고지가 나라별로 나와요'));
+    f.append(E('label', '', '나라별 출고지'), countries.length ? pl : E('div', 'muted small', '‘연결 확인’을 누르면 국가별 출고지가 표시돼요.'));
     const b = E('button', 'btn sm', '계정 정보 저장'); b.type = 'button';
     b.onclick = () => post({ op: 'acct_save', name: a.name, fields: Object.fromEntries(Object.entries(val).map(([k, fn]) => [k, fn()])) }, b, msg).then(keep);
     f.append(E('span'), b);
@@ -435,7 +439,7 @@
     const rm = E('button', 'btn sm ghost', '계정 빼기'); rm.type = 'button';
     let armed = 0;
     rm.onclick = () => {
-      if (Date.now() - armed > 4000) { armed = Date.now(); rm.textContent = '한 번 더 눌러 빼기'; msg.className = 'st-msg bad'; msg.textContent = '이 계정을 목록에서 빼요. 키 파일은 보관 폴더로 옮겨 둬서 다시 넣을 수 있어요. 맞으면 4초 안에 한 번 더 눌러 주세요'; setTimeout(() => { rm.textContent = '계정 빼기'; }, 4000); return; }
+      if (Date.now() - armed > 4000) { armed = Date.now(); rm.textContent = '한 번 더 눌러 빼기'; msg.className = 'st-msg bad'; msg.textContent = '계정을 목록에서 뺄까요? 키 파일은 보관해요. 4초 안에 다시 누르면 확정돼요.'; setTimeout(() => { rm.textContent = '계정 빼기'; }, 4000); return; }
       openAcct.delete(a.name); post({ op: 'acct_remove', name: a.name }, rm, msg).then(keep);
     };
     kr.append(rk, rm);

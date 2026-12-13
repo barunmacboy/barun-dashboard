@@ -392,7 +392,7 @@
     } catch (e) {   // 2026-11-06: 503이면 빈 화면에 아무 말이 없던 것 → 갱신 자리에 실패, 처음이면 칸반 자리에도(원문은 마우스를 올리면)
       if (e.message === '로그인 필요' || my < applied) return;
       upd.textContent = data ? `새로 읽지 못했어요 · ${stamp(data.at)} 자료` : '읽지 못했어요'; upd.classList.add('err'); upd.title = `원문: ${e.message}`;
-      if (!data) { const b = $('fl-lanes'); b.textContent = ''; const m = E('div', 'fl-empty', '업무 흐름을 읽지 못했어요. 20초 뒤에 다시 읽어요.'); m.title = `원문: ${e.message}`; b.append(m); }
+      if (!data) { const b = $('fl-lanes'); b.textContent = ''; const m = E('div', 'fl-empty', '업무 흐름 조회 실패. 20초 뒤 다시 조회해요.'); m.title = `원문: ${e.message}`; b.append(m); }
     } finally { busy = false; }
   }
   // 버튼 — 할 일·주문 데이터 화면과 같은 길. out(결과 줄)이 있으면 거기에, 시트가 회차 중이면 '그래도 하기'
@@ -402,7 +402,7 @@
     if (btn) { btn.disabled = true; if (body.kind === 'sheet_edit') btn.textContent = '시트에 쓰는 중…'; }
     try {
       const r = await (window.barunFetch || fetch)('/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      const j = await r.json().catch(() => ({ ok: false, msg: `서버 답을 읽지 못했어요(${r.status}). 잠시 뒤 다시 눌러 주세요.` }));
+      const j = await r.json().catch(() => ({ ok: false, msg: `처리 결과를 받지 못했어요(${r.status}). 다시 누르기 전에 처리 상태를 확인하세요.` }));
       const msg = noE(String(j.msg || ''));
       if (window.toast) window.toast((j.ok ? '' : '실패: ') + msg.split('\n')[0].slice(0, 120));
       if (out) {
@@ -647,7 +647,7 @@
     return l;
   }
   function emptyText(s) {
-    return { new: '들어온 주문은 바로 다음 단계로 넘어가요', inquiry: '고객 문의는 사람 차례 카드로 와요', close: '매일 22시에 마감해요' }[s.id] || '지금 이 단계에 있는 건이 없어요';
+    return { new: '새 주문은 다음 단계로 바로 이동해요.', inquiry: '직접 답할 문의는 할 일에 표시돼요.', close: '매일 22시에 마감해요' }[s.id] || '지금 이 단계에 있는 건이 없어요';
   }
   function extra(s) {
     const x = s.extra || {}, d = E('div', 'fl-info');
@@ -658,8 +658,8 @@
       if (x.shown && (x.units ?? x.products) > x.shown) add(` · 아래는 주문 많은 순 ${x.shown}개`);
       return d;
     }
-    if (s.id === 'prep' && x.approval) { const ap = x.approval; add('등록 승인 카드 '); d.append(E('b', null, { pending: '답 기다림', approved: '승인됨', none: '없음' }[ap.status] || ap.status)); if (ap.n) add(` · ${ap.n}줄`); return d; }
-    if (s.id === 'source' && x.today) { add('오늘 새로 닫은 줄 ', `${x.today.closed ?? x.today.n ?? 0}/${x.today.target || 10}`); const r = x.run || {}; if (r.next) add(` · 다음 ⑨ 소싱 회차 ${when(r.next)}`); return d; }
+    if (s.id === 'prep' && x.approval) { const ap = x.approval; add('등록 승인 카드 '); d.append(E('b', null, { pending: '답 기다림', approved: '승인됨', none: '없음' }[ap.status] || ap.status)); if (ap.n) add(` · ${ap.n}건`); return d; }
+    if (s.id === 'source' && x.today) { add('오늘 종료·탈락·대기 전환 ', `${x.today.closed ?? x.today.n ?? 0}/${x.today.target || 10}`); const r = x.run || {}; if (r.next) add(` · 다음 소싱 ${when(r.next)}`); return d; }
     if (s.id === 'selling' && x.onsale) { add(x.onsale.by ? `판매 중 ${x.onsale.by} ` : '판매 중 '); d.append(E('b', null, `쿠팡 ${x.onsale['쿠팡']} · 네이버 ${x.onsale['네이버']}`)); add(' · 아래는 예외만'); return d; }
     if (s.id === 'listing' && (x.regs || []).length) { const r = x.regs[0]; add('마지막 등록 '); d.append(E('b', null, when(r.at))); add(` · ${r.platform === 'coupang' ? '쿠팡' : '네이버'} ${r.ok ? '성공' : '실패'}`); return d; }
     if (s.id === 'asks' && x.waiting != null) { add('보낸 문의 '); d.append(E('b', null, `답 옴 ${x.answered} · 기다림 ${x.waiting}`)); add(` · 2일 넘음 ${x.overdue}`); d.append(E('br')); add('아래는 기다리는 문의와 할 일이 남은 답이에요'); return d; }
@@ -831,7 +831,7 @@
     }
     if ((j.handlings || []).length) body.append(sect('처리 방식 정하기', handleBox(j, o), 'handle'));
     if (j.edit) body.append(sect(`시트 칸 고치기 · ${j.edit.tab} ${j.edit.row}행`, editBox(j, o), 'edit'));
-    else if (o.stage === 'new') body.append(E('div', 'fl-info', '시트 줄이 아직 없어요. ① 주문·발송 회차가 만들어요.'));
+    else if (o.stage === 'new') body.append(E('div', 'fl-info', '다음 주문 수집 때 장부에 추가돼요.'));
     const od = j.order || {}, r = (j.rows || [])[0] || {}, l = j.ledger || {};
     body.append(sect('주문', kv([['플랫폼', o.acct && window.platName ? window.platName('coupang', o.acct, o.acct_label) : o.plat], ['주문번호', od.order_id], ['주문 시각', (od.ordered_at || '').replace('T', ' ').slice(0, 16)], ['결제 금액', od.paid ? won(od.paid) : ''],
       ['발송기한', od.due ? `${String(od.due).slice(0, 10)}${j.due_t ? ` (${j.due_t})` : ''}` : ''], ['플랫폼 상태', ko(od.status_label || od.status)], ['처리 방식', l.handling], ['시트', r.tab ? `${r.tab} ${r.row}행${(j.rows || []).length > 1 ? ` 외 ${j.rows.length - 1}줄` : ''}` : '']])));
@@ -854,7 +854,7 @@
       b.onclick = async () => { const r = await act({ action: 'db', kind: 'order_mark', key: j.id, handling: h, memo: '업무 흐름에서' }, b, out); if (r && r.ok) reopen(o); };
       hs.append(b);
     }
-    w.append(hs, E('p', 'small muted', cur && cur !== '미정' ? `지금은 ${cur}로 정해져 있어요.` : '아직 정하지 않았어요. 고르면 장부에 남고, 다음 회차가 그대로 처리해요.'), out);
+    w.append(hs, E('p', 'small muted', cur && cur !== '미정' ? `지금은 ${cur}로 정해져 있어요.` : '선택한 내용은 장부에 저장되고 다음 작업부터 적용돼요.'), out);
     return w;
   }
   // 이 단계를 넘기는 시트 칸 + 메모 — 바꾼 칸만 보냄(ops/orderedit: 줄·먼저 고친 사람·회차 확인)
@@ -985,7 +985,7 @@
       if (c.state !== 'snoozed') B('내일 아침으로 미루기', 'snooze', 'ghost', null, true);
     } else if (/^https?:/.test(c.ref || '')) acts.append(E('span', 'small muted', '이 카드는 디스코드 스레드에서 답해 주세요.'));
     else {   // 2026-12-11: 디스코드 글이 없는 카드(자가개선 제안 등)에 '스레드에서 답해 주세요'만 떠 갈 곳이 없었음 — 여기서 바로 맡김
-      acts.append(E('span', 'small muted', '디스코드 글이 없는 카드예요 — 시킬 일은 에이전트에게 맡겨 주세요.'));
+      acts.append(E('span', 'small muted', '연결된 디스코드 글이 없어요. ‘맡기기’에서 요청하세요.'));
       const g = E('button', 'btn sm primary', '에이전트에게 맡기기'); g.type = 'button';
       g.onclick = () => { closeDr(); assign(`${noE(c.title)}${c.key ? ` (${c.key})` : ''} — `); };
       acts.append(g);
@@ -1030,7 +1030,7 @@
       const ul = E('ul', 'fl-ev');
       for (const h of j.states) { const li = E('li'); const t = E('span'); t.append(document.createTextNode(ko(h.label))); if (h.note) t.append(E('div', 'src', noE(h.note))); li.append(E('span', 'tm', when(h.at)), t); ul.append(li); }
       body.append(sect('플랫폼 상태 이력', ul));
-    } else if (['listing', 'selling'].includes(o.stage)) body.append(E('div', 'fl-info', '상태 이력이 아직 없어요. 매일 04:40에 판매 목록을 읽을 때부터 쌓여요.'));
+    } else if (['listing', 'selling'].includes(o.stage)) body.append(E('div', 'fl-info', '기록 없음 · 매일 04:40 판매 목록 조회 후 갱신'));
     if (o.stage === 'cost') body.append(E('div', 'fl-info', '원가를 알려 주시면 수익을 계산해요.'));
     if ((j.regs || []).length) { const ul = E('ul', 'fl-ev'); for (const r of j.regs) { const li = E('li'); li.append(E('span', 'tm', when(r.at)), E('span', null, `${r.platform === 'coupang' ? '쿠팡' : '네이버'} ${r.action} ${r.ok ? '성공' : '실패'}${r.summary ? ` · ${noE(r.summary)}` : ''}`)); ul.append(li); } body.append(sect('등록 기록', ul)); }
     if ((j.history || []).length) { const ul = E('ul', 'fl-ev'); for (const h of j.history) { const li = E('li'); li.append(E('span', 'tm', when(h.at)), E('span', null, `${h.state}${h.memo ? ` · ${noE(h.memo)}` : ''}`)); ul.append(li); } body.append(sect('소싱 이력', ul)); }
