@@ -1101,6 +1101,23 @@ select { -webkit-appearance: none; appearance: none; cursor: pointer; min-height
 .mine .ma .btn { min-height:32px; }
 .mine .ma [data-act="done"] { color:var(--blue-ink); background:var(--blue-bg); }
 #priority-tabs { margin-bottom:0; }
+@media(max-width:1100px) { #auto-report { order:1; } }
+#auto-report .card-h { flex-wrap:wrap; gap:6px 10px; }
+#auto-days { margin-left:auto; display:flex; gap:4px; }
+#auto-days button { border:0; background:none; color:var(--sub); font-size:13px; border-radius:12px; padding:6px 10px; min-height:34px; }
+#auto-days [aria-pressed="true"] { background:var(--blue-bg); color:var(--blue-ink); font-weight:700; }
+#auto-stories { margin:0; padding:0; list-style:none; }
+#auto-stories li + li { border-top:1px solid var(--line); }
+#auto-stories button { display:block; width:100%; text-align:left; background:transparent; color:var(--ink); padding:12px 0; border:none; font:inherit; }
+#auto-stories button:hover strong { color:var(--blue-ink); }
+#auto-stories strong, #auto-stories small { display:block; word-break:keep-all; overflow-wrap:anywhere; }
+#auto-stories strong { font-size:15px; line-height:1.48; font-weight:650; }
+#auto-stories small { color:var(--sub); margin-top:4px; line-height:1.55; font-size:13px; }
+.auto-by { display:flex; align-items:center; gap:7px; font-size:12px; color:var(--sub); font-variant-numeric:tabular-nums; margin-bottom:4px; }
+.auto-by b { color:var(--blue-ink); font-weight:650; }
+.auto-by span { margin-left:auto; font-size:16px; }
+#auto-more { display:block; min-height:36px; width:100%; margin:2px 0 0; font-size:13px; font-weight:600; background:var(--fill); color:var(--sub); border:none; border-radius:12px; }
+#auto-more[hidden], #auto-report[hidden], #auto-stories [hidden] { display:none; }
 #health-preview:empty { display:none; }
 #reply-brief { font-size:14px; }
 .reply-line .reason { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; color:var(--sub); }
@@ -1226,6 +1243,13 @@ select { -webkit-appearance: none; appearance: none; cursor: pointer; min-height
           </div>
         </div>
         <div class="stack">
+          <div class="card" id="auto-report" hidden>
+            <div class="card-h"><h2>자동으로 처리한 일</h2>
+              <div id="auto-days" role="group" aria-label="보고 날짜"></div>
+            </div>
+            <ul id="auto-stories"></ul>
+            <button id="auto-more" type="button" aria-expanded="false" aria-controls="auto-stories" hidden></button>
+          </div>
           <div class="card" id="reply-sec">
             <div class="card-h"><h2>문의 후속 조치</h2><button class="more-link" type="button" data-goto="asks">문의 전체 ›</button></div>
             <div id="reply-brief" role="status">문의 내역을 불러오는 중</div>
@@ -1790,6 +1814,48 @@ const moreRec = { events: false, worklog: false };   // 일지·알림 '더 보�
 
 // 절감 장부 — notify/savings.py summary(): 사람 시간(손 안 탄 주문 단계 × 손으로 할 때 분)과 AI 시간(측정 종류·스크립트 회차)을 따로
 let svCounted = false, svEdit = false;   // svEdit: 사람 시간 기준(분) 고치기 켜짐
+let reportDay = '', reportOpen = false, lastReport = '';
+function renderAutoReport(days) {
+  const root = $('auto-report'), list = $('auto-stories'), tabs = $('auto-days'), more = $('auto-more');
+  root.hidden = !Array.isArray(days) || !days.length;
+  if (root.hidden) { lastReport = ''; return; }
+  const key = JSON.stringify(days);
+  if (key === lastReport) return;
+  lastReport = key;
+  if (!days.some(d => d.day === reportDay)) { reportDay = days[0].day; reportOpen = false; }
+  const show = () => {
+    const day = days.find(d => d.day === reportDay);
+    for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.day === reportDay));
+    list.replaceChildren();
+    for (const item of day.items) {
+      const li = el('li'), b = el('button'), meta = el('div', 'auto-by');
+      b.type = 'button'; b.dataset.goto = item.page;
+      const t = el('time', '', item.at); t.dateTime = day.day + 'T' + item.at + ':00+09:00';
+      const arrow = el('span', '', '›'); arrow.setAttribute('aria-hidden', 'true');
+      meta.append(el('b', '', item.label), t, arrow);
+      b.append(meta, el('strong', '', item.text));
+      if (item.detail) b.append(el('small', '', item.detail));
+      li.append(b); list.append(li);
+    }
+    const expand = () => {
+      [...list.children].forEach((li, i) => { li.hidden = !reportOpen && i >= 3; });
+      more.hidden = day.items.length <= 3;
+      more.setAttribute('aria-expanded', String(reportOpen));
+      more.textContent = reportOpen ? '접기' : '나머지 ' + (day.items.length - 3) + '개 항목 보기';
+    };
+    more.onclick = () => { reportOpen = !reportOpen; expand(); };
+    expand();
+  };
+  tabs.replaceChildren();
+  for (const d of days) {
+    const b = el('button', '', d.label);
+    b.type = 'button'; b.dataset.day = d.day; b.title = d.day + ' ' + d.at + ' 기준';
+    b.onclick = () => { if (reportDay !== d.day) { reportDay = d.day; reportOpen = false; show(); } };
+    tabs.append(b);
+  }
+  show();
+}
+
 function renderSavings(sv) {
   const box = $('sav'); if (!box) return;
   if (svEdit && document.activeElement && document.activeElement.closest('#sav')) return;   // 기준을 적는 중엔 5초 갱신이 칸을 지우지 않게
@@ -2209,6 +2275,7 @@ function render(s) {
   else if (us.blocked) { al.hidden = false; al.innerHTML = ico('alert') + ' '; al.append(`Claude 사용량 한도 · ${us.until} 해제 · ${s.usage?.codex?.blocked ? 'Codex도 사용 한도에 도달했어요' : s.usage?.codex?.available === false ? 'Codex 실행 파일을 확인해 주세요' : '작업판과 무인 회차는 Codex로 이어가요'}`); }
   else al.hidden = true;
   renderSavings(sv);
+  renderAutoReport(s.auto_report);
   const needChoice = issues.filter(i => i.approval || i.choices?.length).length;
   const unknownChoice = issues.some(i => i.approval_unavailable);
   const count = (key, value) => s.sections?.[key]?.state === 'unavailable' ? '—' : value;
