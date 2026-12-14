@@ -44,8 +44,9 @@
     document.head.append(css);
     const sec = E('div', 'card'); sec.id = 'tk-sec';
     sec.innerHTML = `<div class="card-h"><h2>디스코드에서 맡긴 일</h2><span class="act" id="tk-count"></span>
-      <span class="desc">#작업판, 할 일 카드 답글, DM으로 맡긴 일이 어디까지 왔는지</span></div><div id="tk-list"></div>`;
-    page.append(sec);
+      <span class="desc">작업판, 카드 답글, 개인 메시지에서 받은 요청</span></div><div id="tk-list"></div>`;
+    const desk = E('div'); desk.id = 'desk-here';
+    page.append(desk, sec);
     document.addEventListener('barun:page', (e) => { if (e.detail === 'home' || e.detail === 'tasks') load(); });
     load();
     let ticks = 0;

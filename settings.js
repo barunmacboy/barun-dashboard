@@ -101,7 +101,7 @@
       @media (max-width: 720px) { .ac-f { grid-template-columns: 1fr; } .ac-f .hint { grid-column: 1; } .ac-h .sp { margin-left: 0; } .st-row { grid-template-columns: 1fr; gap: 8px; } .st-v { justify-content: flex-start; } .st-msg { text-align: left; } .st-job .sum { margin-left: 22px; flex-basis: 100%; } }`;
     document.head.append(css);
     sec.innerHTML = `
-      <div class="card hero"><h2 id="st-title">불러오는 중</h2><p class="lead">설정은 저장 후 10초 안에 적용돼요.</p>
+      <div class="card hero"><h2 id="st-title">불러오는 중</h2><p class="lead">운영 설정은 저장 후 10초 안에 적용돼요. 소싱 초안은 따로 보관해요.</p>
         <div class="stats" id="st-stats"></div>
         <details class="st-guide" id="st-guide"><summary>저장과 되돌리기</summary><ul>
           <li><b>Enter</b>로 저장하고 <b>Esc</b>로 취소해요. 원래 값은 <b>기본값으로</b>를 눌러 복원하세요.</li>
@@ -110,6 +110,7 @@
           <li>자동 작업은 여기 저장한 값을 써요. 변경 시각과 담당자는 ‘바꾼 기록’에서 확인하세요.</li>
           <li>비밀번호와 카드번호는 입력하지 마세요. 로그인은 각 사이트에서 직접 하세요. 계정 키는 아래 쿠팡 계정에서만 입력하세요.</li>
         </ul></details></div>
+      <div id="desk-profile"></div>
       <div class="card st-sticky"><div class="st-bar"><input id="st-q" type="search" placeholder="설정 찾기 (한도, 위너, 소싱, 시각, 모델)" aria-label="설정 찾기"></div>
         <div class="st-bar" id="st-groups" style="margin-top:10px"></div></div>
       <div class="card" id="st-links-card" hidden><div class="card-h"><h2>다른 화면에서 바꾸는 설정</h2><span class="desc">원본이 그 화면에 있어요</span></div><div class="st-links" id="st-links"></div></div>

@@ -1354,16 +1354,17 @@ select { -webkit-appearance: none; appearance: none; cursor: pointer; min-height
 <dialog id="ask-dlg" aria-labelledby="ask-h">
   <form class="ask-box" method="dialog" id="ask-form">
     <h3 id="ask-h">에이전트에게 맡기기</h3>
-    <p>변경이 필요한 작업은 승인 후 진행해요.</p>
+    <p>일반 요청은 디스코드 작업판으로 보내요. 변경이 필요한 일은 먼저 승인을 받아요.</p>
+    <button id="desk-quick" class="btn weak" type="button">현황판에서 쿠팡 판매 상태 확인</button>
     <textarea id="task-text" aria-label="맡길 일" placeholder="예: 몰테일 호주 건 신청 상태 알려줘"></textarea>
     <div class="ex" id="ask-ex"></div>
     <div class="row-b"><span class="muted">⌘ Enter 보내기</span><button class="btn ghost" value="cancel" type="submit">닫기</button><button class="btn primary" id="task-send" type="button">맡기기</button></div>
   </form>
 </dialog>
 
-<script src="config.js?v=00a1fff62b"></script>
-<script src="transport.js?v=00a1fff62b"></script>
-<script src="navigation.js?v=00a1fff62b"></script>
+<script src="config.js?v=80930e6778"></script>
+<script src="transport.js?v=80930e6778"></script>
+<script src="navigation.js?v=80930e6778"></script>
 <script>
 // 같은 화면을 두 곳에서 쓴다: 맥미니(tailnet)에서는 같은 주소, GitHub Pages에서는 config.js의 BARUN_API(맥미니 Funnel)로 + 사람별 토큰.
 const API = (window.BARUN_API || '').replace(/\/$/, '');
@@ -2580,27 +2581,28 @@ window.addEventListener('hashchange', route); route();
 // 주소의 #화면 이름이 같은 id를 가진 요소(#health = 위 막대 상태 단추)를 브라우저가 열 때 골라 초점을 줘 파란 테두리가 남던 것(2026-11-13) — 화면 이름은 요소 고르기가 아님
 window.addEventListener('load', () => { const a = document.activeElement, h = location.hash.slice(1).split('?')[0]; if (a && h && a.id === h) a.blur(); });
 </script>
-<script src="office.js?v=00a1fff62b"></script>
-<script src="activity.js?v=00a1fff62b"></script>
-<script src="data.js?v=00a1fff62b"></script>
-<script src="sourcing.js?v=00a1fff62b"></script>
-<script src="automation.js?v=00a1fff62b"></script>
-<script src="paths.js?v=00a1fff62b"></script>
-<script src="flow.js?v=00a1fff62b"></script>
-<script src="catalog.js?v=00a1fff62b"></script>
-<script src="asks.js?v=00a1fff62b"></script>
-<script src="vat.js?v=00a1fff62b"></script>
-<script src="payedit.js?v=00a1fff62b"></script>
-<script src="pay.js?v=00a1fff62b"></script>
-<script src="settings.js?v=00a1fff62b"></script>
-<script src="switches.js?v=00a1fff62b"></script>
-<script src="sms.js?v=00a1fff62b"></script>
-<script src="agents.js?v=00a1fff62b"></script>
-<script src="tasks.js?v=00a1fff62b"></script>
-<script src="reports.js?v=00a1fff62b"></script>
-<script src="health.js?v=00a1fff62b"></script>
-<script src="updates.js?v=00a1fff62b"></script>
-<script src="whatsnew.js?v=00a1fff62b"></script>
-<script src="motion.js?v=00a1fff62b"></script>
+<script src="office.js?v=80930e6778"></script>
+<script src="activity.js?v=80930e6778"></script>
+<script src="data.js?v=80930e6778"></script>
+<script src="sourcing.js?v=80930e6778"></script>
+<script src="automation.js?v=80930e6778"></script>
+<script src="paths.js?v=80930e6778"></script>
+<script src="flow.js?v=80930e6778"></script>
+<script src="catalog.js?v=80930e6778"></script>
+<script src="asks.js?v=80930e6778"></script>
+<script src="vat.js?v=80930e6778"></script>
+<script src="payedit.js?v=80930e6778"></script>
+<script src="pay.js?v=80930e6778"></script>
+<script src="settings.js?v=80930e6778"></script>
+<script src="switches.js?v=80930e6778"></script>
+<script src="sms.js?v=80930e6778"></script>
+<script src="agents.js?v=80930e6778"></script>
+<script src="tasks.js?v=80930e6778"></script>
+<script src="reports.js?v=80930e6778"></script>
+<script src="health.js?v=80930e6778"></script>
+<script src="updates.js?v=80930e6778"></script>
+<script src="whatsnew.js?v=80930e6778"></script>
+<script src="motion.js?v=80930e6778"></script>
+<script src="desk.js?v=80930e6778"></script>
 </body>
 </html>
