@@ -39,6 +39,18 @@
       .tk-btns .more-link { margin-left: 0; }
       .tk-btns .btn.danger { margin-left: auto; }
       .tk-more { margin-top: 12px; }
+      .tk-review { width:min(580px,calc(100vw - 28px));max-height:88vh;padding:22px;border:0;border-radius:18px;
+        color:var(--ink);background:var(--card);box-shadow:var(--pop);overflow:auto; }
+      .tk-review::backdrop { background:rgba(0,0,0,.42) }
+      .tk-review form { display:grid;gap:12px }
+      .tk-review h2,.tk-review p { margin:0;overflow-wrap:anywhere }
+      .tk-review h2 { font-size:18px }
+      .tk-review .tk-copy { white-space:pre-wrap;line-height:1.65;font-size:14px;max-height:27vh;overflow:auto }
+      .tk-review textarea { padding:12px;border-radius:10px;background:var(--fill2);border:1px solid var(--line);color:var(--ink);
+        font:inherit;font-size:16px;width:100%;resize:vertical; }
+      .tk-review .tk-err { color:var(--red-ink);font-size:14px }
+      .tk-review .tk-err:empty { display:none }
+      .tk-review .tk-btns { justify-content:flex-end }
       @media (min-width: 1360px) { #tk-list > .tk-row:nth-child(2) { padding-top: 4px; } }
       @media (max-width: 560px) { .tk-row { padding: 12px 0; } .tk-t { font-size: 14.5px; } .tk-s { -webkit-line-clamp: 2; } .tk-btns { margin-top: 4px; } }`;
     document.head.append(css);
@@ -74,6 +86,56 @@
     if (t.state === 'queued') return '동시 작업은 최대 4개예요. 자리가 나면 시작해요.';
     return tidy(t.summary);
   }
+  function review(t) {
+    const info = t.review;
+    if (!info) return;
+    const modal = E('dialog', 'tk-review');
+    modal.setAttribute('aria-labelledby', 'tk-review-title');
+    const title = E('h2', null, headline(t)); title.id = 'tk-review-title';
+    const form = E('form');
+    form.append(title, E('p', 'tk-h', '마지막 답변 · ' + hm(t.last)),
+      E('p', 'tk-copy', info.detail || tidy(t.summary) || '남아 있는 답변이 없어요.'));
+    if (info.plan) form.append(E('strong', null, '승인 대기 중인 계획'), E('p', 'tk-copy', info.plan));
+    else if (!info.answer) form.append(E('p', 'tk-h', '원래 계획은 디스코드 글에서 확인할 수 있어요.'));
+    const label = E('label', null, info.answer ? '질문에 답하기' : '다시 검토할 내용');
+    const field = E('textarea'); field.maxLength = 1500; field.rows = 4; field.required = true;
+    field.id = 'tk-review-input'; label.htmlFor = field.id;
+    const note = E('p', 'tk-h', '보내면 이전 승인 버튼은 무효가 돼요. 검토 결과는 여기와 디스코드에 표시돼요.');
+    const err = E('p', 'tk-err'); err.setAttribute('role', 'status');
+    const bar = E('div', 'tk-btns');
+    const back = E('button', 'btn weak', '닫기'); back.type = 'button'; back.onclick = () => modal.close();
+    const send = E('button', 'btn primary', info.answer ? '답변 보내기' : '재검토 요청'); send.type = 'submit';
+    bar.append(back, send);
+    form.append(label, field, note, err, bar); modal.append(form);
+    form.onsubmit = async ev => {
+      ev.preventDefault();
+      if (!field.value.trim() || send.disabled) return;
+      send.disabled = true; err.textContent = '접수 중…';
+      try {
+        const res = await window.barunFetch('/api/action', {method:'POST',headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({action:'task_feedback',key:t.id,version:info.version,text:field.value.trim()})});
+        const reply = await res.json();
+        if (!res.ok || !reply.ok) throw new Error(reply.msg || '접수 상태를 다시 확인해 주세요.');
+        modal.close();
+        if (window.toast) window.toast(reply.msg);
+      } catch (e) { err.textContent = e.message; send.disabled = false; }
+      finally { load(); }
+    };
+    modal.onclose = () => modal.remove();
+    document.body.append(modal); modal.showModal();
+  }
+
+  window.barunReviewTask = async key => {
+    if (window.showTab) window.showTab('tasks');
+    try {
+      const res = await window.barunFetch('/api/tasks');
+      const d = await res.json();
+      const task = d.tasks.find(t => String(t.id) === String(key));
+      if (task?.review) review(task);
+      else if (window.toast) window.toast('이 요청은 답변 대기 상태가 아니에요. 최근 기록을 확인해 주세요.');
+    } catch { if (window.toast) window.toast('최신 요청을 불러오지 못했어요.'); }
+  };
+
   function row(t) {
     const r = E('div', 'tk-row');
     const meta = E('div', 'tk-meta');
@@ -115,6 +177,10 @@
       };
       bar.append(b);
     };
+    if (t.review) {
+      const b = E('button', 'btn sm primary', t.review.answer ? '질문에 답하기' : '계획 검토');
+      b.type = 'button'; b.onclick = () => review(t); bar.append(b);
+    }
     const tt = head.length > 40 ? head.slice(0, 39) + '…' : head;
     if (['run', 'wait', 'queued'].includes(t.state)) btn('', '끝내기', 'weak', 'task_close', `'${tt}' 일을 끝낼까요? 기다리던 답글·승인 버튼도 거둬요.`);
     if (t.state === 'run') btn('pause', '멈추기', '', 'task_stop', `'${tt}' 지금 하던 것만 멈출까요? 답글을 달면 이어 가요.`);
