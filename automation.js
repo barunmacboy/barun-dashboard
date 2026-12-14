@@ -130,6 +130,14 @@
         <p class="sub" id="au-desk-observed"></p>
         <p class="sub" id="au-desk-plan"></p>
       </div>
+      <div class="card" id="au-review-card" hidden>
+        <div class="card-h"><h2>업무 개선</h2><span class="desc">자동 작업에서 발견한 문제와 제안</span></div>
+        <div class="stats" id="au-review-data"></div>
+        <div id="au-review-topics" hidden>
+          <h3>최근 일주일 동안 반복된 제안</h3>
+          <ul class="au-list" id="au-review-list"></ul>
+        </div>
+      </div>
       <div class="card" id="ab-card"><div class="card-h"><h2>자동 구매</h2><span class="desc" id="ab-d">자동 결제를 멈춘 구매처는 결제 대상에서 빠져요.</span></div>
         <p id="ab-lead">불러오는 중…</p><p id="ab-note" hidden></p><div class="ab-shops" id="ab-shops"></div>
         <div class="sub muted small" id="ab-other"></div></div>
@@ -191,6 +199,33 @@
     }
   }
 
+  function hourText(iso) {
+    return Number(iso.slice(5, 7)) + '월 ' + Number(iso.slice(8, 10)) + '일 ' + iso.slice(11, 13) + '시';
+  }
+  function coverageText(c) {
+    if (!c) return '';
+    if (!c.started) return c.checked ? '점검 기록을 불러오고 있어요.' : '첫 점검을 기다리고 있어요.';
+    const parts = [hourText(c.started) + '부터 매시간 점검'];
+    if (c.checked) parts.push(c.alerts ? '이상 감지 ' + c.alerts + '시간' : '이상 없음');
+    if (c.missing) parts.push('기록 누락 ' + c.missing + '시간' +
+      (c.recent_gaps?.length ? ' (최근 ' + c.recent_gaps.map(hourText).join(', ') + ')' : ''));
+    else if (c.checked) parts.push('누락 없음');
+    if (c.pending) parts.push('이번 시간 점검 전');
+    return parts.join(' · ');
+  }
+  function review(data) {
+    $('au-review-card').hidden = !data;
+    if (!data) return;
+    $('au-review-data').replaceChildren(
+      stat('오늘 해결', data.solved + '건', '처리 근거를 남긴 항목'),
+      stat('남은 항목', data.open + '건', '열린 문제와 개선 제안'),
+      stat('우선 확인', data.high + '건', '남은 항목 중 우선순위가 높은 건', data.high ? 'warn' : ''),
+      stat('효과 확인 중', data.checking + '건', '두 회차 연속으로 확인'));
+    const topics = data.topics || [];
+    $('au-review-topics').hidden = !topics.length;
+    $('au-review-list').replaceChildren(...topics.map(t => li(t.title, '', t.runs + '회차')));
+  }
+
   function render(d) {
     data = d;
     const p = d.pct ?? 0, goal = d.goal;
@@ -217,13 +252,12 @@
         stat('추적 중인 질문', info.watches + '건', '답이 바뀐 횟수 ' + info.changes + '회'),
         stat('15분 이상 지연', info.overdue + '건', '상품과 질문 자동 확인', info.overdue ? 'warn' : ''));
     } else metrics.textContent = '조회 기록을 아직 읽지 못했어요.';
-    const coverage = d.desk_window;
-    $('au-desk-observed').textContent = coverage ? '최근 일주일 · ' + coverage.checked + '시간대 점검, ' +
-      coverage.alerts + '시간대에 이상 감지, ' + coverage.missing + '시간대 미확인' : '';
+    $('au-desk-observed').textContent = coverageText(d.desk_window);
     const next = queue?.next;
-    $('au-desk-plan').textContent = queue?.total ? ('현황판 전환 ' + queue.done + '/' + queue.total + '건' +
-      (next?.title ? ' · ' + (queue.ready ? '다음 정기 점검 후보' : '대기') + ' — ' + next.title +
-        (next.after ? ' (' + next.after + '부터)' : '') : ' · 등록된 항목을 모두 마쳤어요.')) : '';
+    const when = next?.after ? Number(next.after.slice(5, 7)) + '월 ' + Number(next.after.slice(8, 10)) + '일부터' : '';
+    $('au-desk-plan').textContent = queue?.total ? ('현황판 전환 ' + queue.total + '건 중 ' + queue.done + '건 반영' +
+      (next?.title ? ' · ' + (queue.ready || !when ? '다음 점검' : when) + ' ' + next.title : '')) : '';
+    review(d.process_progress);
     const leg = $('au-leg'); leg.innerHTML = '';
     LV.forEach(([nm, c], i) => { const s = E('span'); const dot = E('i'); dot.style.background = c; s.append(dot, document.createTextNode(`${i} ${nm}`)); leg.append(s); });
     $('au-flow-h').textContent = `업무 흐름 ${d.stages.length}단계`;
