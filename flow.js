@@ -882,7 +882,7 @@
   // 에이전트에게 맡기기 — 공용 '맡기기' 창(index.html openAsk → #작업판 스레드)에 이 객체 설명·할 일을 미리 적어 둠, 사람이 고치고 보냄
   function assign(text) {
     if (!window.openAsk) return;
-    window.openAsk();
+    window.openAsk('job');
     const t = document.getElementById('task-text'); if (!t) return;
     t.value = noE(text); setTimeout(() => { t.focus(); t.setSelectionRange(t.value.length, t.value.length); }, 40);
   }

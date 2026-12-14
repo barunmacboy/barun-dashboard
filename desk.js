@@ -48,6 +48,10 @@
     .dk-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(162px,100%),1fr));gap:14px;margin:12px 0}
     .dk-block {margin-top:16px}
     .dk .dk-result {border-radius:12px;padding:14px;background:var(--fill2);display:grid;gap:8px;overflow-wrap:anywhere}
+    .dk .dk-compare {display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+    .dk .dk-sample {display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);
+      align-items:center;word-break:keep-all;overflow-wrap:anywhere;font-size:14px}
+    .dk .dk-sample small {display:block;color:var(--sub);margin-top:3px}
     .dk .dk-change {color:var(--blue-ink);font-weight:600}
     @media(max-width:720px){.dk-work {grid-template-columns:1fr;gap:14px}.dk-pick {flex-direction:row;max-width:100%;min-width:0}
       .dk .dk-choice {flex:0 0 190px}.dk input,.dk select {font-size:16px}.dk-field {flex-basis:125px}.dk .btn {min-height:42px}}
@@ -79,6 +83,7 @@
     select.disabled = !Object.keys(stores).length;
   }
 
+  window.barunDesk = Object.freeze({ E, button, field, request, nonce, say, status });
   const panel = E('section', 'card dk'), store = E('select'), pid = E('input'), note = status(), work = E('div');
   const form = E('form', 'dk-row end dk-block');
   pid.inputMode = 'numeric'; pid.required = true; pid.pattern = '[1-9][0-9]{0,19}'; pid.placeholder = '등록상품번호'; pid.maxLength = 20;
@@ -185,17 +190,62 @@
   const area = E('section', 'card dk'), details = E('details'), cfgStore = E('select'), cfgNote = status();
   const fields = E('div'), stats = E('div'), tools = E('div', 'dk-row dk-block'), cfgTop = E('div', 'dk-row dk-block');
   const file = E('input'); file.type = 'file'; file.accept = '.json,application/json'; file.hidden = true;
-  const cfgMissing = status();
+  const cfgMissing = status(), sample = E('div'), peer = E('select'), sampling = E('div', 'dk-block');
+  const checkSample = button('장부 후보로 비교', async () => {
+    if (!profile || profile.store !== cfgStore.value) return;
+    const ticket = ++version, target = peer.value;
+    sample.replaceChildren(E('p', 'dk-dim dk-block', '장부에서 후보를 읽고 있어요.'));
+    try {
+      const result = await request({op:'candidates', store:cfgStore.value, peer:target, payload:payload()});
+      if (ticket !== version || target !== peer.value) return;
+      showSample(result);
+    } catch (e) { if (ticket === version && target === peer.value) sample.replaceChildren(E('p','dk-block',e.message)); }
+  });
+  peer.onchange = () => { version++; sample.replaceChildren(); };
+  let availableStores = {};
+  function showSample(result) {
+    const aLabel = availableStores[cfgStore.value] + ' 편집안';
+    const bLabel = peer.value ? availableStores[peer.value] + (result.revision ? ' 초안 ' + result.revision + '판' : ' 기본값') : '공통 기본값';
+    const lead = E('p', 'dk-block', '후보 ' + result.total + '개 중 양쪽에서 고른 상품은 ' + result.both + '개예요.');
+    const sides = E('div', 'dk-compare');
+    for (const [label, d] of [[aLabel, result.a],[bLabel, result.b]]) {
+      const side = E('div', 'dk-result');
+      side.append(E('strong', '', label + ' · ' + d.selected + '개'),
+        E('span','', Object.entries(d.used).map(([k,v]) => k + ' ' + v).join(' · ')),
+        E('span','dk-dim','이번 회차 정원 밖 ' + d.remaining + '개'));
+      for (const [k, v] of Object.entries(d.excluded)) side.append(E('span','dk-dim', k + ' ' + v + '개'));
+      sides.append(side);
+    }
+    const row = (title, a, b, hint) => {
+      const line = E('div','dk-sample'), name = E(hint ? 'span' : 'strong', '', title);
+      if (hint) name.append(E('small','',hint));
+      const pos = v => E('span', typeof v === 'number' ? 'dk-change' : 'dk-dim', typeof v === 'number' ? v + '번째' : v);
+      line.append(name, pos(a), pos(b)); return line;
+    };
+    const list = E('div');
+    if (result.rows.length) list.append(row('상품', aLabel, bLabel));
+    for (const x of result.rows) list.append(row(x.title, x.a, x.b, x.source + ' · ' + x.id));
+    sample.replaceChildren(lead, sides, list);
+    sample.append(E('p','dk-dim', '발굴 규칙에 따라 리뷰 수나 가격에 0을 넣으면 각각 41개, 20,000원을 기준으로 봐요.'));
+    if (result.count > result.rows.length) sample.append(E('p','dk-dim', '차이가 있는 상품부터 ' + result.rows.length + '개만 표시해요.'));
+    sample.append(E('p', 'dk-dim dk-block', when(result.updated) + ' 장부 기준 · 회차당 후보 수, 출처 비율, 리뷰 수와 가격만 적용해요. 새 검색과 등록은 하지 않아요.'));
+  }
   cfgTop.append(field('초안을 보관할 스토어', cfgStore), button('저장한 초안 열기', () => {
     if (!dirty || window.confirm('저장하지 않은 변경을 지우고 다시 열까요?')) openConfig();
   }));
   details.append(E('summary', '', '스토어별 소싱 설정 미리보기'),
     E('p', 'dk-dim dk-block', '현재 기준으로 후보 수를 비교해 보세요. 초안을 저장해도 실제 소싱과 등록은 바뀌지 않아요.'),
-    cfgTop, cfgMissing, cfgNote, fields, stats, tools, file);
+    cfgTop, cfgMissing, cfgNote, fields, stats, tools, file, sampling, sample);
   area.append(details); $('desk-profile').append(area);
   let profile, inputs, pct, days, version = 0, dirty = false;
   function build(data, values) {
     profile = data; inputs = {}; pct = {};
+    sample.replaceChildren();
+    const choose = E('div','dk-row end');
+    choices(peer, Object.fromEntries([['','공통 기본값'], ...Object.entries(availableStores).filter(([k]) => k !== data.store)]));
+    peer.value = '';
+    choose.append(field('비교할 기준', peer), checkSample);
+    sampling.replaceChildren(choose);
     const grid = E('div', 'dk-grid'), ratios = E('div', 'dk-grid');
     function item(group, dest, key, label, value, lo, hi) {
       const input = E('input'); input.type = 'number'; input.min = lo; input.max = hi; input.value = value;
@@ -212,7 +262,7 @@
       button('파일로 받기', () => preview('export'), 'ghost'), button('파일 불러오기', () => file.click(), 'ghost'));
   }
   function edited() {
-    version++; dirty = true; stats.replaceChildren();
+    version++; dirty = true; stats.replaceChildren(); sample.replaceChildren();
     say(cfgNote, '아직 저장하지 않은 초안이에요.');
   }
   function payload() {
@@ -236,11 +286,12 @@
     try {
       const available = await request();
       if (tick !== version) return;
+      availableStores = available.stores;
       choices(cfgStore, available.stores);
       say(cfgMissing, available.excluded ? '쿠팡 계정 ' + available.excluded + '개는 연결이 없거나 업체가 겹쳐서 뺐어요.' : '', !!available.excluded);
       if (!cfgStore.value) {
         fields.replaceChildren(); tools.replaceChildren(); stats.replaceChildren();
-        profile = null; dirty = false;
+        profile = null; dirty = false; sample.replaceChildren(); sampling.replaceChildren();
         say(cfgNote, cfgStore.disabled ? '설정에서 쿠팡 계정을 연결해 주세요.' : '사용할 스토어를 다시 선택해 주세요.', true);
         return;
       }
@@ -290,7 +341,8 @@
     if (dirty && !window.confirm('저장하지 않은 변경을 지우고 다른 스토어로 이동할까요?')) {
       cfgStore.value = profile.store; return;
     }
-    fields.replaceChildren(); tools.replaceChildren(); stats.replaceChildren(); openConfig();
+    fields.replaceChildren(); tools.replaceChildren(); stats.replaceChildren();
+    sample.replaceChildren(); sampling.replaceChildren(); openConfig();
   };
   details.ontoggle = () => { if (details.open && !profile) openConfig(); };
   document.addEventListener('barun:page', e => { if (e.detail === 'tasks') loadDesk(); else clearTimeout(poll); });

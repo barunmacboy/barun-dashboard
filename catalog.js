@@ -487,7 +487,7 @@
     const b = E('button', 'btn sm ghost'); b.type = 'button'; b.append(ic('bot'), document.createTextNode(' 에이전트에게 맡기기'));
     b.onclick = () => {
       if (!window.openAsk) return;
-      window.openAsk();
+      window.openAsk('job');
       const t = document.getElementById('task-text'); if (!t) return;
       const fx = fixList(j);
       t.value = noE(`상품 ${j.id} '${j.name}'(쿠팡 ${(j.plats.coupang || {}).opts || 0}옵션 · 네이버 ${(j.plats.naver || {}).opts || 0}옵션)${fx.length ? `: ${fx.join(' / ')}` : ''}\n할 일: `);
