@@ -127,6 +127,7 @@
         <div class="card-h"><h2>현황판에서 처리한 일</h2><span class="desc">최근 24시간</span>
           <button type="button" class="more-link" data-go="tasks">맡긴 일 ›</button></div>
         <div class="stats" id="au-desk-data"></div>
+        <p class="sub" id="au-desk-observed"></p>
         <p class="sub" id="au-desk-plan"></p>
       </div>
       <div class="card" id="ab-card"><div class="card-h"><h2>자동 구매</h2><span class="desc" id="ab-d">자동 결제를 멈춘 구매처는 결제 대상에서 빠져요.</span></div>
@@ -216,6 +217,9 @@
         stat('추적 중인 질문', info.watches + '건', '답이 바뀐 횟수 ' + info.changes + '회'),
         stat('15분 이상 지연', info.overdue + '건', '상품과 질문 자동 확인', info.overdue ? 'warn' : ''));
     } else metrics.textContent = '조회 기록을 아직 읽지 못했어요.';
+    const coverage = d.desk_window;
+    $('au-desk-observed').textContent = coverage ? '최근 일주일 · ' + coverage.checked + '시간대 점검, ' +
+      coverage.alerts + '시간대에 이상 감지, ' + coverage.missing + '시간대 미확인' : '';
     const next = queue?.next;
     $('au-desk-plan').textContent = queue?.total ? ('현황판 전환 ' + queue.done + '/' + queue.total + '건' +
       (next?.title ? ' · ' + (queue.ready ? '다음 정기 점검 후보' : '대기') + ' — ' + next.title +

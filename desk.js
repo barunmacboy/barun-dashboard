@@ -190,6 +190,7 @@
   const area = E('section', 'card dk'), details = E('details'), cfgStore = E('select'), cfgNote = status();
   const fields = E('div'), stats = E('div'), tools = E('div', 'dk-row dk-block'), cfgTop = E('div', 'dk-row dk-block');
   const file = E('input'); file.type = 'file'; file.accept = '.json,application/json'; file.hidden = true;
+  const locationCheck = E('div');
   const cfgMissing = status(), sample = E('div'), peer = E('select'), sampling = E('div', 'dk-block');
   const checkSample = button('장부 후보로 비교', async () => {
     if (!profile || profile.store !== cfgStore.value) return;
@@ -235,11 +236,19 @@
   }));
   details.append(E('summary', '', '스토어별 소싱 설정 미리보기'),
     E('p', 'dk-dim dk-block', '현재 기준으로 후보 수를 비교해 보세요. 초안을 저장해도 실제 소싱과 등록은 바뀌지 않아요.'),
-    cfgTop, cfgMissing, cfgNote, fields, stats, tools, file, sampling, sample);
+    cfgTop, cfgMissing, locationCheck, cfgNote, fields, stats, tools, file, sampling, sample);
   area.append(details); $('desk-profile').append(area);
   let profile, inputs, pct, days, version = 0, dirty = false;
   function build(data, values) {
     profile = data; inputs = {}; pct = {};
+    locationCheck.replaceChildren();
+    if (data.links) {
+      const conn = E('div', 'dk-result dk-block');
+      conn.append(E('strong', '', '배송지 점검 · ' + data.links.state), E('span', '', data.links.summary),
+        E('span', 'dk-dim', (data.links.at ? data.links.at.replace('T', ' ') + ' 확인 기록 · ' : '') +
+          '소싱 파일에는 계정과 주소가 들어가지 않아요.'));
+      locationCheck.append(conn);
+    }
     sample.replaceChildren();
     const choose = E('div','dk-row end');
     choices(peer, Object.fromEntries([['','공통 기본값'], ...Object.entries(availableStores).filter(([k]) => k !== data.store)]));
@@ -286,6 +295,7 @@
     try {
       const available = await request();
       if (tick !== version) return;
+      locationCheck.replaceChildren();
       availableStores = available.stores;
       choices(cfgStore, available.stores);
       say(cfgMissing, available.excluded ? '쿠팡 계정 ' + available.excluded + '개는 연결이 없거나 업체가 겹쳐서 뺐어요.' : '', !!available.excluded);
@@ -342,7 +352,7 @@
       cfgStore.value = profile.store; return;
     }
     fields.replaceChildren(); tools.replaceChildren(); stats.replaceChildren();
-    sample.replaceChildren(); sampling.replaceChildren(); openConfig();
+    locationCheck.replaceChildren(); sample.replaceChildren(); sampling.replaceChildren(); openConfig();
   };
   details.ontoggle = () => { if (details.open && !profile) openConfig(); };
   document.addEventListener('barun:page', e => { if (e.detail === 'tasks') loadDesk(); else clearTimeout(poll); });
