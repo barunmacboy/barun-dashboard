@@ -68,20 +68,28 @@
   function choices(select, stores) {
     const previous = select.value;
     select.replaceChildren();
+    if (!Object.keys(stores).length || (previous && !stores[previous])) {
+      const option = E('option', '', Object.keys(stores).length ? '스토어를 다시 선택하세요' : '연결된 스토어 없음');
+      option.value = ''; option.disabled = true; select.append(option);
+    }
     for (const [id, name] of Object.entries(stores)) {
       const option = E('option', '', name); option.value = id; select.append(option);
     }
-    if (stores[previous]) select.value = previous;
+    if (previous) select.value = stores[previous] ? previous : '';
+    select.disabled = !Object.keys(stores).length;
   }
 
   const panel = E('section', 'card dk'), store = E('select'), pid = E('input'), note = status(), work = E('div');
   const form = E('form', 'dk-row end dk-block');
   pid.inputMode = 'numeric'; pid.required = true; pid.pattern = '[1-9][0-9]{0,19}'; pid.placeholder = '등록상품번호'; pid.maxLength = 20;
   const send = button('판매 상태 확인', null, 'primary'); send.type = 'submit'; send.disabled = true;
+  const missing = status();
+  store.required = true;
+  store.onchange = () => { send.disabled = working || !store.value; };
   const refresh = button('새로고침', () => loadDesk(), 'ghost');
   form.append(field('쿠팡 스토어', store), field('등록상품번호', pid), send);
   const header = E('div', 'dk-row'); header.append(E('h2', '', '상품 확인'), refresh);
-  panel.append(header, E('p', 'dk-dim', '판매자 화면의 승인 상태와 옵션별 재고를 확인해요. 구매자 화면의 노출 여부는 별도예요.'), form, note, work);
+  panel.append(header, E('p', 'dk-dim', '판매자 기준으로 승인 상태와 재고를 봐요. 5분 안에 확인한 상품은 최근 결과를 열어요.'), form, missing, note, work);
   $('desk-here').append(panel);
   let selected = '', seq = 0, poll, working = false, storesKey = '', history = [], shown = '';
   const state = {queued: '확인 대기', running: '확인 중', failed: '확인 필요', done: '조회 끝'};
@@ -89,6 +97,7 @@
   function render(data, older) {
     selected = data.selected;
     const current = data.jobs.find(x => x.id === selected);
+    say(missing, data.excluded ? '연결이 없거나 업체가 겹친 계정 ' + data.excluded + '개를 뺐어요. 설정에서 쿠팡 계정을 확인해 주세요.' : '', !!data.excluded);
     if (storesKey !== JSON.stringify(data.stores)) {
       choices(store, data.stores); storesKey = JSON.stringify(data.stores);
       send.disabled = !store.value;
@@ -131,7 +140,9 @@
     else {
       if (current.checked) { add('stock', '옵션별 재고'); add('diff', '지난번과 비교'); }
       if (current.state === 'queued') add('cancel', '조회 예약 취소');
-      else {
+      else if (!data.stores[current.store]) {
+        actions.append(E('span', 'dk-dim', '당시 계정이 연결돼 있지 않아 저장된 기록만 볼 수 있어요.'));
+      } else {
         add('again', '지금 다시 확인'); add('later', '6시간 뒤 한 번 더');
         if (current.checked) add('watch', '6시간마다 4회 확인');
       }
@@ -165,7 +176,7 @@
       say(note, '');
       await loadDesk(reply.id);
     } catch (e) { await loadDesk(); say(note, e.message, true); }
-    finally { working = false; send.disabled = false; }
+    finally { working = false; send.disabled = !store.value; }
   }
   form.onsubmit = ev => { ev.preventDefault(); act({op: 'check', store: store.value, product: pid.value.trim()}); };
   $('desk-quick').onclick = () => { $('ask-dlg').close(); window.showTab('tasks'); pid.focus(); };
@@ -174,10 +185,13 @@
   const area = E('section', 'card dk'), details = E('details'), cfgStore = E('select'), cfgNote = status();
   const fields = E('div'), stats = E('div'), tools = E('div', 'dk-row dk-block'), cfgTop = E('div', 'dk-row dk-block');
   const file = E('input'); file.type = 'file'; file.accept = '.json,application/json'; file.hidden = true;
-  cfgTop.append(field('초안을 보관할 스토어', cfgStore), button('저장한 초안 열기', () => openConfig()));
+  const cfgMissing = status();
+  cfgTop.append(field('초안을 보관할 스토어', cfgStore), button('저장한 초안 열기', () => {
+    if (!dirty || window.confirm('저장하지 않은 변경을 지우고 다시 열까요?')) openConfig();
+  }));
   details.append(E('summary', '', '스토어별 소싱 설정 미리보기'),
     E('p', 'dk-dim dk-block', '현재 기준으로 후보 수를 비교해 보세요. 초안을 저장해도 실제 소싱과 등록은 바뀌지 않아요.'),
-    cfgTop, cfgNote, fields, stats, tools, file);
+    cfgTop, cfgMissing, cfgNote, fields, stats, tools, file);
   area.append(details); $('desk-profile').append(area);
   let profile, inputs, pct, days, version = 0, dirty = false;
   function build(data, values) {
@@ -220,8 +234,16 @@
   async function openConfig() {
     const tick = ++version;
     try {
-      if (!cfgStore.value) choices(cfgStore, (await request()).stores);
+      const available = await request();
       if (tick !== version) return;
+      choices(cfgStore, available.stores);
+      say(cfgMissing, available.excluded ? '쿠팡 계정 ' + available.excluded + '개는 연결이 없거나 업체가 겹쳐서 뺐어요.' : '', !!available.excluded);
+      if (!cfgStore.value) {
+        fields.replaceChildren(); tools.replaceChildren(); stats.replaceChildren();
+        profile = null; dirty = false;
+        say(cfgNote, cfgStore.disabled ? '설정에서 쿠팡 계정을 연결해 주세요.' : '사용할 스토어를 다시 선택해 주세요.', true);
+        return;
+      }
       const data = await request({op:'profile', store:cfgStore.value});
       if (tick !== version || data.store !== cfgStore.value) return;
       build(data, data.profile); compare(data); dirty = false;
