@@ -123,6 +123,12 @@
         <div class="au-meter" id="au-meter" role="meter" aria-valuemin="0" aria-valuemax="100"><b></b><i></i></div>
         <div class="au-meter-l"><span style="left:0">0%</span><span id="au-goal-l"></span></div>
         <div class="stats" id="au-stats"></div></div>
+      <div class="card" id="au-desk">
+        <div class="card-h"><h2>현황판에서 처리한 일</h2><span class="desc">최근 24시간</span>
+          <button type="button" class="more-link" data-go="tasks">맡긴 일 ›</button></div>
+        <div class="stats" id="au-desk-data"></div>
+        <p class="sub" id="au-desk-plan"></p>
+      </div>
       <div class="card" id="ab-card"><div class="card-h"><h2>자동 구매</h2><span class="desc" id="ab-d">자동 결제를 멈춘 구매처는 결제 대상에서 빠져요.</span></div>
         <p id="ab-lead">불러오는 중…</p><p id="ab-note" hidden></p><div class="ab-shops" id="ab-shops"></div>
         <div class="sub muted small" id="ab-other"></div></div>
@@ -202,6 +208,18 @@
       stat('주문 100건당 사람 카드', d.cards_per_100 == null ? '—' : `${d.cards_per_100}장`, `7일 동안 ${d.human_cards}장`, d.cards_per_100 > 2 ? 'warn' : ''),
       stat('단계 평균 자동화 수준', `${d.level_avg}%`, '수준 0~4의 평균'),
       stat('로드맵', `${d.now_phase}단계`, `${ph.title || ''} · ${ph.done || 0}/${ph.total || 0}`));
+    const info = d.desk, queue = d.desk_queue, metrics = $('au-desk-data');
+    metrics.replaceChildren();
+    if (info) {
+      metrics.append(stat('장부로 답한 질문', info.answered + '건', '질문 ' + info.questions + '건 중 자료 확인'),
+        stat('상품 확인', info.products + '건', '현재 대기·조회 중 ' + info.pending + '건'),
+        stat('추적 중인 질문', info.watches + '건', '답이 바뀐 횟수 ' + info.changes + '회'),
+        stat('15분 이상 지연', info.overdue + '건', '상품과 질문 자동 확인', info.overdue ? 'warn' : ''));
+    } else metrics.textContent = '조회 기록을 아직 읽지 못했어요.';
+    const next = queue?.next;
+    $('au-desk-plan').textContent = queue?.total ? ('현황판 전환 ' + queue.done + '/' + queue.total + '건' +
+      (next?.title ? ' · ' + (queue.ready ? '다음 정기 점검 후보' : '대기') + ' — ' + next.title +
+        (next.after ? ' (' + next.after + '부터)' : '') : ' · 등록된 항목을 모두 마쳤어요.')) : '';
     const leg = $('au-leg'); leg.innerHTML = '';
     LV.forEach(([nm, c], i) => { const s = E('span'); const dot = E('i'); dot.style.background = c; s.append(dot, document.createTextNode(`${i} ${nm}`)); leg.append(s); });
     $('au-flow-h').textContent = `업무 흐름 ${d.stages.length}단계`;
