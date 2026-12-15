@@ -23,6 +23,12 @@
       #p-pay div.stat { cursor: default; }
       @media (hover: hover) { #p-pay div.stat:hover { transform: none; background-color: var(--fill2); box-shadow: inset 0 0 0 1px var(--line); } }
       @media (hover: hover) and (prefers-color-scheme: dark) { #p-pay div.stat:hover { box-shadow: none; } }
+      .py-budget { display:grid; gap:10px; padding:14px 0; border-top:1px solid var(--line); }
+      .py-budget progress { width:100%; height:8px; accent-color:var(--blue); }
+      #py-limits .py-f { flex:1 1 115px; }
+      #py-clobe textarea { box-sizing:border-box; border:1px solid var(--line); border-radius:var(--r-sm); width:100%; padding:10px; font:inherit; color:var(--ink); background:var(--card); margin:8px 0; }
+      #py-clobe summary { cursor:pointer; font-weight:600; }
+      #py-preview { white-space:pre-line; }
       .py-cta { margin-top: 4px; } #py-stats[hidden], #py-cta[hidden] { display: none; }
       .py-f { display: grid; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--sub); min-width: 0; }
       .py-f input, .py-f select, .py-sel { box-sizing: border-box; font: inherit; font-size: 14px; font-weight: 400; min-height: 34px; padding: 0 12px; border-radius: var(--r-sm);
@@ -61,6 +67,21 @@
     document.head.append(css);
     sec.innerHTML = `
       <div class="card hero"><h2 id="py-title">불러오는 중</h2><p class="lead" id="py-lead"></p><div class="stats" id="py-stats"></div><div class="py-cta" id="py-cta" hidden></div></div>
+      <div class="card" id="py-budget"><div class="card-h"><h2>카드별 월 한도</h2></div>
+        <p class="py-m">하리보와 아포디스카운터는 한도와 최근 24시간 내 갱신한 월 누계가 필요해요. 다른 곳도 한도를 정한 카드에는 같은 기준을 적용해요.</p>
+        <p id="py-german" class="py-m"></p><div id="py-limits"></div><p role="status" id="py-budget-msg"></p>
+        <details id="py-clobe"><summary>클로브AI에서 월 누계 가져오기</summary>
+        <p class="py-m">클로브AI에 연결한 앱에 아래 질문을 붙여 넣으세요. 답에서 합계만 복사해 확인한 뒤 반영하세요. 자동 동기화는 꺼져 있어요.</p>
+        <div class="py-inline"><button type="button" class="btn sm" id="py-auth">서버의 연결 상태 확인</button>
+          <span id="py-auth-state" role="status"></span></div>
+        <p class="py-m">서버에서 처음 연결할 때는 터미널에서 아래 명령을 실행하세요. 로그인 후 같은 명령의 마지막 단어를 ‘조회’로 바꾸면 돼요.</p>
+        <code id="py-clobe-cmd" style="overflow-wrap:anywhere"></code>
+        <textarea id="py-prompt" aria-label="클로브AI에 보낼 질문" readonly rows="4"></textarea>
+        <button type="button" class="btn sm" id="py-copy">질문 복사</button>
+        <textarea id="py-totals" aria-label="카드별 누계" maxlength="6000" rows="3" placeholder="카드코드,원화 누계,기준시각(한국 시간)"></textarea>
+        <div class="py-inline"><button type="button" class="btn sm" id="py-review">합계 확인</button>
+        <button type="button" class="btn sm primary" id="py-import" disabled>사용액 반영</button></div>
+        <p id="py-preview" role="status"></p></details></div>
       <div class="card" id="py-add"><div class="card-h"><h2>결제 수단</h2><span class="desc">카드와 구매처마다 쓸 카드예요. 설정 > 결제·비용에서도 같은 것을 고쳐요.</span></div><div id="py-edit"></div></div>
       <div class="card"><div class="card-h"><h2>결제 카드 미리 보기</h2><span class="desc">구매처와 금액을 넣으면 AI가 고를 카드를 보여 줘요.</span></div>
           <div class="py-inline"><label class="py-f grow">구매처<input id="py-q-shop" list="py-shop-list" placeholder="예: prohealth.com" autocomplete="off"></label>
@@ -71,6 +92,7 @@
       <div class="card"><div class="card-h"><h2 id="py-recent-h">최근 AI 결제</h2><span class="desc">상품·주문번호·사용 카드 · 디스코드 #자동-결제에도 기록돼요.</span></div><div id="py-recent"></div></div>`;
     if (window.barunPayEdit) window.barunPayEdit.mount($('py-edit'));
     document.addEventListener('barun:pay', () => { if (!$('p-pay').hidden) load(); });   // 편집 부품에서 바꾸면 숫자도 다시
+    wireClobe();
     $('py-q-b').onclick = pickNow;
     for (const id of ['py-q-shop', 'py-q-krw']) $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); pickNow(); } });
     document.addEventListener('barun:page', (e) => { if (e.detail === 'pay') { load(); start(); } else stop(); });
@@ -81,6 +103,105 @@
   const start = () => { stop(); load(); timer = setInterval(() => { if (!document.hidden && !$('p-pay').hidden) load(); }, 60000); };
   const stop = () => { if (timer) clearInterval(timer); timer = 0; };
   const stat = (k, v, d, cls) => { const s = E('div', 'stat' + (cls ? ' ' + cls : '')); s.append(E('div', 'k', k), E('div', 'v', v), E('div', 'd', d || '')); return s; };
+
+  function renderBudgets(d) {
+    const panel = $('py-limits');
+    if (panel.contains?.(document.activeElement) || panel.dataset.dirty) return;
+    panel.innerHTML = '';
+    const input = (label, v) => {
+      const el = E('input'); el.value = v ?? ''; el.inputMode = 'numeric'; el.autocomplete = 'off';
+      el.oninput = () => { panel.dataset.dirty = '1'; };
+      const wrap = E('label', 'py-f', label); wrap.append(el);
+      return [wrap, el];
+    };
+    const submit = async (btn, op, fields) => {
+      btn.disabled = true;
+      try {
+        const reply = await window.barunFetch('/api/action', {method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({action:'pay', op, month:d.month, ...fields})});
+        const result = await reply.json();
+        if (result.ok) {
+          delete panel.dataset.dirty;
+          btn.blur?.(); await load();
+        }
+        $('py-budget-msg').textContent = result.msg;
+      } catch { $('py-budget-msg').textContent = '저장 여부를 확인하지 못했어요. 새로고침해서 확인해 주세요.'; }
+      finally { btn.disabled = false; }
+    };
+    const number = (v) => /^\d{1,11}$/.test(v.trim()) ? Number(v) : null;
+    for (const c of d.cards) {
+      const b = c.budget || {};
+      const row = E('div','py-budget');
+      const bar = E('div','py-pick-top');
+      bar.append(E('b','', c.name), E('span','py-m',c.id),
+        E('span', 'badge ' + (b.left ? 'ok' : 'warn'), !c.active ? '사용 중지' : !b.ceiling ? '한도 미설정' :
+          b.left == null ? '사용액 갱신 필요' : '남은 한도 ' + won(b.left)));
+      row.append(bar);
+      if (b.ceiling && b.fresh) {
+        const progress = E('progress'); progress.max = b.ceiling; progress.value = b.used + b.pending;
+        progress.setAttribute('aria-label', c.name + ' 월 한도 사용률'); row.append(progress);
+      }
+      if (b.as_of) row.append(E('div','py-m', b.source + ' · ' + b.as_of.replace('T',' ') + ' 기준 ' + won(b.spent) +
+        ' · 집계 후 결제 ' + won(b.later) + ' · 결과 대기 ' + won(b.pending) + (b.goal ? ' · 목표까지 ' + won(Math.max(0,b.goal-b.used)) : '')));
+      const controls = E('div','py-inline');
+      const [l, limit] = input('매월 한도(원)', b.ceiling);
+      const [g, goal] = input('목표(선택)', b.goal || '');
+      const save = E('button','btn sm','한도 저장'); save.type = 'button';
+      save.onclick = () => submit(save, 'budget', {card:c.id, ceiling:number(limit.value), goal:number(goal.value || '0')});
+      const [u, used] = input('현재 월 누계(원)', '');
+      const update = E('button','btn sm','사용액 갱신'); update.type='button';
+      update.onclick = () => submit(update, 'monthly', {rows:[{card:c.id, spent:number(used.value), as_of:'now'}]});
+      controls.append(l,g,save,u,update); row.append(controls); panel.append(row);
+    }
+    $('py-prompt').value = d.clobe_prompt || '';
+    $('py-clobe-cmd').textContent = d.clobe_command || '';
+    $('py-german').textContent = Object.entries(d.german || {}).map(([site,on]) =>
+      (site.includes('haribo') ? '하리보' : '아포디스카운터') + (on ? ' · 자동 결제 설정 켜짐' : ' · 장바구니까지')).join('   /   ');
+  }
+
+  function wireClobe() {
+    $('py-auth').onclick = async () => {
+      const out = $('py-auth-state');
+      out.textContent = '확인 중';
+      try {
+        const response = await window.barunFetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({action:'pay', op:'clobe_status'})});
+        out.textContent = (await response.json()).msg;
+      } catch { out.textContent = '연결 상태를 확인하지 못했어요.'; }
+    };
+    $('py-copy').onclick = async () => {
+      const el = $('py-prompt');
+      try { await navigator.clipboard.writeText(el.value); $('py-budget-msg').textContent = '질문을 복사했어요.'; }
+      catch { el.focus(); el.select(); $('py-budget-msg').textContent = '선택한 질문을 복사해 주세요.'; }
+    };
+    const field = $('py-totals'), btn = $('py-import'), box = $('py-preview');
+    let batch;
+    field.oninput = () => { batch = null; btn.disabled = true; box.textContent = ''; };
+    $('py-review').onclick = () => {
+      field.oninput();
+      const ids = new Set(), rows = [], lines = [];
+      for (const line of field.value.trim().split(/\r?\n/)) {
+        const match = /^([A-Za-z0-9_-]{1,20}),(\d{1,11}),(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)$/.exec(line.trim());
+        const c = match && D.cards.find(x => x.id === match[1]);
+        if (!c || ids.has(c.id)) { box.textContent = '카드 코드와 형식을 확인해 주세요. 카드별로 한 줄만 받아요.'; return; }
+        ids.add(c.id);
+        rows.push({card:c.id, spent:Number(match[2]), as_of:match[3]});
+        lines.push(c.name + ' · ' + won(match[2]) + ' · ' + match[3].replace('T',' '));
+      }
+      box.textContent = lines.join('\n'); batch = {rows, month:D.month}; btn.disabled = false;
+    };
+    btn.onclick = async () => {
+      if (!batch || batch.month !== D.month) return;
+      btn.disabled = true;
+      try {
+        const response = await window.barunFetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({action:'pay', op:'clobe', ...batch})});
+        const r = await response.json();
+        if (r.ok) { field.value=''; field.oninput(); await load(); }
+        box.textContent = r.msg;
+      } catch { box.textContent='저장 여부를 확인하지 못했어요. 새로고침해서 확인해 주세요.'; }
+    };
+  }
 
   async function pickNow() {
     const out = $('py-q-out'); out.textContent = '고르는 중…';
@@ -93,6 +214,7 @@
       out.innerHTML = '';
       const box = E('div', 'py-box'); const top = E('div', 'py-pick-top');
       top.append(E('b', '', p.name), E('span', 'badge run', `끝 ${p.last4}`)); box.append(top);
+      if (p.left != null) box.append(E('div', 'py-m', '결제 후 남은 한도 ' + won(p.left - Number($('py-q-krw').value.replace(/[^0-9]/g,'')))));
       if (p.why) box.append(E('div', 'py-m', p.why));
       box.append(E('div', 'py-m', `예상 적립 ${won(p.reward)} · 해외 수수료 ${won(p.fee)}`));
       if ((p.others || []).length) {
@@ -106,16 +228,18 @@
 
   function render(d) {
     D = d;
+    $('py-budget').hidden = !d.cards.length;
+    renderBudgets(d);
     const tot = d.cards.reduce((a, c) => ({ n: a.n + c.month.n, krw: a.krw + c.month.krw, rw: a.rw + c.month.reward }), { n: 0, krw: 0, rw: 0 });
     const on = d.cards.filter((c) => c.active).length;
     const st = $('py-stats'); st.innerHTML = '';
     const cta = $('py-cta'); cta.innerHTML = '';
     if (d.cards.length) {
       $('py-title').textContent = `${+d.month.slice(5)}월 AI 카드 결제 ${tot.n}건 · ${won(tot.krw)}`;
-      $('py-lead').textContent = '구매처에 지정한 카드를 우선 써요. 지정하지 않으면 적립 혜택이 가장 큰 카드를 골라요. 번호는 끝 4자리만 저장해요.';
+      $('py-lead').textContent = '지정 카드가 없으면 월 목표가 남은 카드를 먼저 보고, 적립금과 수수료를 비교해요.';
       st.hidden = false; cta.hidden = true;
       st.append(stat('쓰는 카드', `${on}장`, `전체 ${d.cards.length}장`, on ? 'ok' : 'warn'), stat('이번 달 결제', won(tot.krw), `${tot.n}건`),
-        stat('예상 적립', won(tot.rw), '적립 혜택으로 계산', tot.rw ? 'ok' : ''), stat('구매처 지정', `${Object.keys(d.shop_cards).length}곳`, '나머지는 적립 큰 카드'));
+        stat('예상 적립', won(tot.rw), '적립 혜택으로 계산', tot.rw ? 'ok' : ''), stat('구매처 지정', `${Object.keys(d.shop_cards).length}곳`, '구매처별 우선 사용'));
     } else {   // 카드가 없으면 0만 네 칸 대신 할 일 하나(2026-11-12 화면 점검)
       $('py-title').textContent = '등록한 카드가 없어요';
       $('py-lead').textContent = '먼저 카드를 추가하세요. 카드번호는 끝 4자리만 저장해요.';
