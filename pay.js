@@ -27,7 +27,7 @@
       .py-budget progress { width:100%; height:8px; accent-color:var(--blue); }
       #py-limits .py-f { flex:1 1 115px; }
       #py-clobe textarea { box-sizing:border-box; border:1px solid var(--line); border-radius:var(--r-sm); width:100%; padding:10px; font:inherit; color:var(--ink); background:var(--card); margin:8px 0; }
-      #py-clobe summary { cursor:pointer; font-weight:600; }
+      .py-budget summary, #py-clobe summary { cursor:pointer; font-weight:600; }
       #py-preview { white-space:pre-line; }
       .py-cta { margin-top: 4px; } #py-stats[hidden], #py-cta[hidden] { display: none; }
       .py-f { display: grid; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--sub); min-width: 0; }
@@ -68,10 +68,10 @@
     sec.innerHTML = `
       <div class="card hero"><h2 id="py-title">불러오는 중</h2><p class="lead" id="py-lead"></p><div class="stats" id="py-stats"></div><div class="py-cta" id="py-cta" hidden></div></div>
       <div class="card" id="py-budget"><div class="card-h"><h2>카드별 월 한도</h2></div>
-        <p class="py-m">하리보와 아포디스카운터는 한도와 최근 24시간 내 갱신한 월 누계가 필요해요. 다른 곳도 한도를 정한 카드에는 같은 기준을 적용해요.</p>
+        <p class="py-m">자동 구매 예산은 이번 달 장부에서 계산해요. 다른 곳에서 쓴 금액까지 관리하려면 카드 전체 누계를 선택하세요.</p>
         <p id="py-german" class="py-m"></p><div id="py-limits"></div><p role="status" id="py-budget-msg"></p>
-        <details id="py-clobe"><summary>클로브AI에서 월 누계 가져오기</summary>
-        <p class="py-m">클로브AI에 연결한 앱에 아래 질문을 붙여 넣으세요. 답에서 합계만 복사해 확인한 뒤 반영하세요. 자동 동기화는 꺼져 있어요.</p>
+        <details id="py-clobe"><summary>클로브AI로 사용액 대조하기</summary>
+        <p class="py-m">클로브AI는 선택 사항이에요. 연결한 앱에 아래 질문을 보내고 카드별 합계를 확인해 반영하세요. 이후 자동 결제액은 장부에서 더해요.</p>
         <div class="py-inline"><button type="button" class="btn sm" id="py-auth">서버의 연결 상태 확인</button>
           <span id="py-auth-state" role="status"></span></div>
         <p class="py-m">서버에서 처음 연결할 때는 터미널에서 아래 명령을 실행하세요. 로그인 후 같은 명령의 마지막 단어를 ‘조회’로 바꾸면 돼요.</p>
@@ -135,23 +135,48 @@
       const bar = E('div','py-pick-top');
       bar.append(E('b','', c.name), E('span','py-m',c.id),
         E('span', 'badge ' + (b.left ? 'ok' : 'warn'), !c.active ? '사용 중지' : !b.ceiling ? '한도 미설정' :
-          b.left == null ? '사용액 갱신 필요' : '남은 한도 ' + won(b.left)));
+          b.unknown_amount ? '결제 금액 확인 필요' : b.left == null ? '사용액 갱신 필요' : '남은 한도 ' + won(b.left)));
       row.append(bar);
-      if (b.ceiling && b.fresh) {
-        const progress = E('progress'); progress.max = b.ceiling; progress.value = b.used + b.pending;
+      const details = ['이번 달 자동 결제 ' + won(b.ledger ?? c.month.krw), '결과 대기 ' + won(b.pending)];
+      if (b.goal) details.push('목표까지 ' + won(Math.max(0, b.goal - b.used)));
+      row.append(E('div', 'py-m', details.join(' · ')));
+      if (b.unassigned_count) {
+        row.append(E('div', 'py-m', '카드 미확인 ' + b.unassigned_count + '건 · ' +
+          (b.unknown_amount ? '결제 금액을 확인할 때까지 구매를 보류해요.' :
+          won(b.unassigned) + '은 사용 실적에 넣지 않고 각 카드의 남은 예산에서 빼요.')));
+      }
+      if (b.ceiling && b.left != null) {
+        const progress = E('progress'); progress.max = b.ceiling; progress.value = b.ceiling - b.left;
         progress.setAttribute('aria-label', c.name + ' 월 한도 사용률'); row.append(progress);
       }
       if (b.as_of) row.append(E('div','py-m', b.source + ' · ' + b.as_of.replace('T',' ') + ' 기준 ' + won(b.spent) +
-        ' · 집계 후 결제 ' + won(b.later) + ' · 결과 대기 ' + won(b.pending) + (b.goal ? ' · 목표까지 ' + won(Math.max(0,b.goal-b.used)) : '')));
+        ' · 집계 후 결제 ' + won(b.later) + (b.fresh ? '' : ' · 24시간 경과')));
       const controls = E('div','py-inline');
+      const mode = E('label', 'py-f grow', '한도 기준');
+      const which = E('select');
+      for (const [value, label] of [['ledger','자동 구매 예산'],['verified','카드 전체 누계']]) {
+        const option = E('option', '', label); option.value = value; which.append(option);
+      }
+      which.value = b.basis || (b.ceiling ? 'verified' : 'ledger');
+      const hint = E('div','py-m');
+      const show = () => { hint.textContent = which.value === 'ledger' ?
+        '자동 구매에 배정할 금액을 정하세요. 직접 입력하거나 클로브AI로 확인한 누계가 있으면 함께 반영해요.' :
+        '24시간 이내에 확인한 카드 전체 누계가 필요해요. 직접 입력하거나 클로브AI로 가져올 수 있어요.'; };
+      which.onchange = () => { panel.dataset.dirty = '1'; show(); };
+      show(); mode.append(which);
       const [l, limit] = input('매월 한도(원)', b.ceiling);
       const [g, goal] = input('목표(선택)', b.goal || '');
       const save = E('button','btn sm','한도 저장'); save.type = 'button';
-      save.onclick = () => submit(save, 'budget', {card:c.id, ceiling:number(limit.value), goal:number(goal.value || '0')});
+      save.onclick = () => submit(save, 'budget', {card:c.id, basis:which.value, ceiling:number(limit.value), goal:number(goal.value || '0')});
       const [u, used] = input('현재 월 누계(원)', '');
       const update = E('button','btn sm','사용액 갱신'); update.type='button';
       update.onclick = () => submit(update, 'monthly', {rows:[{card:c.id, spent:number(used.value), as_of:'now'}]});
-      controls.append(l,g,save,u,update); row.append(controls); panel.append(row);
+      controls.append(mode,l,g,save); row.append(controls,hint);
+      const manual = E('details');
+      manual.append(E('summary', '', '다른 사용액까지 포함한 이번 달 누계 입력'));
+      const amend = E('div','py-inline'); amend.append(u,update);
+      manual.append(E('p','py-m','이번 달 자동 결제를 포함한 전체 금액을 입력하세요.'), amend);
+      row.append(manual); panel.append(row);
     }
     $('py-prompt').value = d.clobe_prompt || '';
     $('py-clobe-cmd').textContent = d.clobe_command || '';
